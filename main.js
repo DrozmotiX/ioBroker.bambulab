@@ -153,6 +153,39 @@ class Bambulab extends utils.Adapter {
             clientConnection.initiated = false;
             clientConnection.connectError = true;
         });
+
+        // Watchdog: rebuild the connection if it is lost and no reconnect succeeds
+        timeouts['watchdog'] = this.setInterval(() => this.connectionWatchdog(), 60000);
+    }
+
+    /**
+     * Rebuilds the MQTT connection when the printer has been disconnected for more than 3 minutes.
+     * Covers cases where the regular reconnect is not scheduled (e.g. connection closed without
+     * an 'error' event) or a stale connection attempt blocks it.
+     */
+    connectionWatchdog() {
+        if (clientConnection.connected) {
+            this.disconnectedSince = null;
+            return;
+        }
+        if (clientConnection.cloudAuthHold) {
+            return;
+        }
+        const now = Date.now();
+        if (!this.disconnectedSince) {
+            this.disconnectedSince = now;
+            return;
+        }
+        if (now - this.disconnectedSince < 3 * 60000) {
+            return;
+        }
+        this.disconnectedSince = now;
+        this.log.debug('Watchdog: no connection for more than 3 minutes, rebuilding MQTT connection');
+        clientConnection.initiated = false;
+        this.mqttMessageHandle().catch(err => {
+            this.log.debug(`Watchdog reconnect failed: ${err.message || err}`);
+            clientConnection.initiated = false;
+        });
     }
 
     /**
@@ -231,7 +264,8 @@ class Bambulab extends utils.Adapter {
             // Properly close existing client if present
             if (client) {
                 client.removeAllListeners();
-                client.end();
+                client.on('error', () => {}); // late socket errors of the old client must not crash
+                client.end(true); // force: destroy the socket, the printer only accepts few MQTT connections
                 client = null;
             }
 
@@ -359,7 +393,7 @@ class Bambulab extends utils.Adapter {
             });
 
             client.on('end', () => {
-                if (clientConnection.connected) {
+                if (clientConnection.connected && !this.unloading) {
                     this.log.warn(
                         `Printer connection lost - this could be due to printer being powered off or network issues`,
                     );
@@ -371,16 +405,15 @@ class Bambulab extends utils.Adapter {
             });
 
             client.on('error', error => {
-                if (!clientConnection.connectError) {
-                    this.log.error(`Connection issue occurred: ${error} - printer may be powered off or unreachable`);
+                if (!clientConnection.connectError && !this.unloading) {
+                    // switched off printers are normal (e.g. power plug automation) – warning, not error
+                    this.log.warn(`Connection issue occurred: ${error} - printer may be powered off or unreachable`);
                 }
-                // Close MQTT connection
-                client.end();
-                if (clientConnection.connected) {
-                    this.log.warn(
-                        `Printer connection lost - this could be due to printer being powered off or network issues`,
-                    );
+                // Close MQTT connection (force: socket is dead after keepalive timeout)
+                if (client) {
+                    client.end(true);
                 }
+                // "Connection issue occurred" above already says it – no second warning for the same event
                 this.setState('info.connection', false, true);
 
                 // Try to reconnect by creating a new client instead of using reconnect()
@@ -897,7 +930,11 @@ class Bambulab extends utils.Adapter {
         } catch (e) {
             this.log.error(`[messageHandler] ${e} | ${e.stack}`);
         }
-        clientConnection.initiated = true;
+        // Only while connected: a buffered report can be processed after the connection was lost.
+        // Setting initiated=true then blocks every reconnect ("connection already in progress").
+        if (clientConnection.connected) {
+            clientConnection.initiated = true;
+        }
     }
 
     handleAMSUnits(message) {
@@ -1524,6 +1561,12 @@ class Bambulab extends utils.Adapter {
         const topic = `device/${this.config.serial}/request`;
         const cmd = msg.print && msg.print.command;
         const qos = cmd === 'pause' || cmd === 'resume' || cmd === 'stop' ? 1 : 0;
+        // client is null/disconnected while the printer is off or the connection was lost.
+        // Publishing then throws "Cannot read properties of null" and terminates the instance.
+        if (!client || !client.connected) {
+            this.log.debug(`MQTT → ${brief} skipped: not connected`);
+            return;
+        }
         client.publish(topic, JSON.stringify(msg), { qos, retain: false }, error => {
             if (error) {
                 console.error(error);
@@ -1767,6 +1810,7 @@ class Bambulab extends utils.Adapter {
      * @param {() => void} callback - Callback function to signal shutdown completion
      */
     onUnload(callback) {
+        this.unloading = true; // suppress "connection lost" warnings caused by our own shutdown
         try {
             // Close running timers
             if (timeouts[this.config.serial]) {
@@ -1775,12 +1819,16 @@ class Bambulab extends utils.Adapter {
             }
             if (timeouts['dataPolling']) {
                 this.clearTimeout(timeouts['dataPolling']);
-                timeouts[timeouts['dataPolling']] = null;
+                timeouts['dataPolling'] = null;
             }
 
             if (timeouts['messageBuffer']) {
                 this.clearTimeout(timeouts['messageBuffer']);
                 timeouts['messageBuffer'] = null;
+            }
+            if (timeouts['watchdog']) {
+                this.clearInterval(timeouts['watchdog']);
+                timeouts['watchdog'] = null;
             }
 
             // Close MQTT connection if present
