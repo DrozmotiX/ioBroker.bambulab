@@ -68,8 +68,10 @@ function mergeReport(target, src) {
     return target;
 }
 
+const HMS_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // re-download HMS translations at most once per day
 const timeouts = {}; // Object array containing all running timers
-const errorCodesHMS = {}; // Object array of translated error codes
+const errorCodesHMS = {}; // Object array of translated error codes (system language)
+const errorCodesHMSEn = {}; // English texts as fallback for codes Bambu did not translate
 let language = 'en'; // System language to handle error code translations, default EN
 
 // Array of G-code commands that should be blocked during printing for safety
@@ -948,7 +950,10 @@ class Bambulab extends utils.Adapter {
                 const hmsError = [];
                 if (message.print.hms != null) {
                     message.print.hms.hmsErrors = true;
-                    for (const hms_code in message.print.hms) {
+                    // only the list entries – "hmsErrors" set above is a key of the array too and
+                    // produced a phantom code HMS_1000_0010_0000 in every HMS message
+                    const hmsIndexes = Object.keys(message.print.hms).filter(k => /^\d+$/.test(k));
+                    for (const hms_code of hmsIndexes) {
                         const attr = convert.DecimalHexTwosComplement(message.print.hms[hms_code].attr);
                         const code = convert.DecimalHexTwosComplement(message.print.hms[hms_code].code);
 
@@ -956,13 +961,11 @@ class Bambulab extends utils.Adapter {
                         full_code = full_code.substring(0, full_code.length - 1);
                         const urlEN = `https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/${full_code}`;
 
-                        let errorDesc = 'No description available in your language';
-                        if (
-                            errorCodesHMS[full_code.replaceAll('_', '').toUpperCase()] != null &&
-                            errorCodesHMS[full_code.replaceAll('_', '').toUpperCase()]['desc'] != null
-                        ) {
-                            errorDesc = errorCodesHMS[full_code.replaceAll('_', '').toUpperCase()]['desc'];
-                        }
+                        // system language first, then English, then a generic text
+                        const hmsKey = full_code.replaceAll('_', '').toUpperCase();
+                        const hmsEntry = errorCodesHMS[hmsKey] || errorCodesHMSEn[hmsKey];
+                        const errorDesc =
+                            hmsEntry && hmsEntry.desc ? hmsEntry.desc : 'No description available';
                         const errorMessageArray = { code: `HMS_${full_code}`, 'url-EN': urlEN, description: errorDesc };
                         if (language.toUpperCase() !== 'EN') {
                             errorMessageArray['url-local'] =
@@ -977,7 +980,8 @@ class Bambulab extends utils.Adapter {
                     };
                 }
 
-                await this.setState(`${this.config.serial}.hms.hmsErrorCode`, {
+                // only write when the list changed (usually "[]" on every report)
+                await this.setStateChangedAsync(`${this.config.serial}.hms.hmsErrorCode`, {
                     val: JSON.stringify(hmsError),
                     ack: true,
                 });
@@ -1825,92 +1829,152 @@ class Bambulab extends utils.Adapter {
         });
     }
 
-    async loadHMSErrorCodeTranslations() {
-        try {
-            this.log.info('Try to get current HMS code translations');
+    /**
+     * Load HMS error code translations for the system language and English.
+     *
+     * Bambu does not translate every code (newer printers like X2D/H3C often only have English
+     * texts). The English list is loaded as fallback so the user gets at least the English text
+     * instead of "No description available".
+     *
+     * The translation JSON (~400 KB per language) is cached once in a shared file in the ioBroker
+     * data directory instead of the state info.hmsErrorCodeTranslations. Before, every instance
+     * stored its own copy in the states DB, which js-controller keeps in RAM and which was
+     * downloaded again on every instance start. The state now holds a short summary only.
+     *
+     * @param {boolean} [force] - download even if the cache is younger than 24 h (button)
+     * @returns {Promise<boolean>} true if translations for the system language are available
+     */
+    async loadHMSErrorCodeTranslations(force = false) {
+        const lang = String(language || 'en').toLowerCase();
+        const ok = await this.loadHMSLanguage(lang, errorCodesHMS, force, true);
+        if (lang !== 'en') {
+            await this.loadHMSLanguage('en', errorCodesHMSEn, force, false);
+        }
+        return ok;
+    }
 
-            // Web request to download latest translations
-            const requestDeviceDataByAPI = async () => {
-                const response = await axios.get(`https://e.bambulab.com/query.php?lang=${language}`, {
-                    timeout: 3000,
-                }); // Timout of 3 seconds for API call
-                this.log.debug(JSON.stringify(`HMS ErrorCode translations : ${response.data}`));
-                return response.data;
-            };
+    /**
+     * Load the HMS translations of one language into a lookup table.
+     *
+     * @param {string} lang - language code as used by the Bambu API (de, en, …)
+     * @param {Record<string, {ecode: string, desc: string}>} target - lookup table to fill
+     * @param {boolean} force - download even if the cache is younger than 24 h
+     * @param {boolean} writeSummary - write the summary to info.hmsErrorCodeTranslations
+     * @returns {Promise<boolean>} true if translations are available
+     */
+    async loadHMSLanguage(lang, target, force, writeSummary) {
+        const cacheDir = path.join(utils.getAbsoluteDefaultDataDir(), 'bambulab');
+        const cacheFile = path.join(cacheDir, `hms-translations-${lang}.json`);
 
-            const loadTranslationsToMemory = async tranJSON => {
-                for (const errorType in tranJSON) {
-                    for (const errorCode in tranJSON[errorType][language]) {
-                        if (
-                            tranJSON[errorType][language][errorCode] != null &&
-                            tranJSON[errorType][language][errorCode].ecode != null
-                        ) {
-                            errorCodesHMS[tranJSON[errorType][language][errorCode].ecode.toUpperCase()] = {
-                                ecode: tranJSON[errorType][language][errorCode].ecode,
-                                desc: tranJSON[errorType][language][errorCode].intro,
-                            };
-                        }
+        const loadTranslationsToMemory = tranJSON => {
+            for (const errorType in tranJSON) {
+                if (!tranJSON[errorType] || typeof tranJSON[errorType] !== 'object') {
+                    continue;
+                }
+                const list = tranJSON[errorType][lang];
+                for (const errorCode in list) {
+                    const entry = list[errorCode];
+                    if (entry != null && entry.ecode != null && entry.intro) {
+                        target[String(entry.ecode).replaceAll('_', '').toUpperCase()] = {
+                            ecode: entry.ecode,
+                            desc: entry.intro,
+                        };
                     }
                 }
-            };
-
-            // Try to download new translation JSON, abort function in case of error
-            const onlineTran = await requestDeviceDataByAPI();
-            if (onlineTran == null || onlineTran.data == null) {
-                this.log.warn(`Cannot download HMS error code translations`);
-                return false;
             }
+        };
 
-            const onlineTranObj = onlineTran.data;
-            onlineTranObj.ver = onlineTran.ver;
-            onlineTranObj.language = language.toUpperCase();
+        const useTranslations = async (tran, source) => {
+            loadTranslationsToMemory(tran);
+            if (writeSummary) {
+                await this.setStateAsync('info.hmsErrorCodeTranslations', {
+                    val: JSON.stringify({
+                        ver: tran.ver,
+                        language: tran.language,
+                        codes: Object.keys(target).length,
+                        fallbackEN: lang !== 'en',
+                        source,
+                    }),
+                    ack: true,
+                });
+            }
+        };
 
-            // get current Translations
-            const currentTran = await this.getStateAsync('info.hmsErrorCodeTranslations');
+        // 1. Shared file cache
+        let cached = null;
+        let cacheAge = Infinity;
+        try {
+            const stat = await fs.stat(cacheFile);
+            cacheAge = Date.now() - stat.mtimeMs;
+            cached = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
+        } catch {
+            cached = null;
+        }
 
-            if (currentTran == null || currentTran.val === '') {
-                this.log.info(`No Local translation available, version ${onlineTran.ver} downloaded`);
-                this.setStateAsync(`info.hmsErrorCodeTranslations`, { val: JSON.stringify(onlineTranObj), ack: true });
-                await loadTranslationsToMemory(onlineTranObj);
-            } else if (typeof currentTran.val === 'string' && currentTran.val !== '') {
-                const currentTranObj = JSON.parse(currentTran.val);
-                // Check if new version is available
-                if (currentTranObj.ver !== onlineTran.ver) {
-                    this.log.info(`Local translation ${currentTranObj.ver} outdated, updating to ${onlineTran.ver}`);
-                    this.setStateAsync(`info.hmsErrorCodeTranslations`, {
-                        val: JSON.stringify(onlineTranObj),
-                        ack: true,
-                    });
-                    await loadTranslationsToMemory(onlineTranObj);
-                } else if (currentTranObj.language.toUpperCase() !== language.toUpperCase()) {
-                    this.log.info(
-                        `Local translation ${currentTranObj.language} incorrect, updating to ${language.toUpperCase()}`,
-                    );
-                    this.setStateAsync(`info.hmsErrorCodeTranslations`, {
-                        val: JSON.stringify(onlineTranObj),
-                        ack: true,
-                    });
-                    loadTranslationsToMemory(onlineTranObj);
-                } else {
-                    this.log.info(`Local translation available, version ${currentTranObj.ver} is up-to-date`);
-                    loadTranslationsToMemory(currentTranObj);
+        // Migration: older versions stored the complete JSON in the state
+        if (!cached && writeSummary) {
+            try {
+                const current = await this.getStateAsync('info.hmsErrorCodeTranslations');
+                if (current && typeof current.val === 'string' && current.val.length > 1000) {
+                    const obj = JSON.parse(current.val);
+                    if (obj && obj.language && String(obj.language).toLowerCase() === lang) {
+                        cached = obj;
+                        cacheAge = Infinity; // refresh from server, but keep as fallback
+                    }
                 }
+            } catch {
+                // ignore invalid old state content
             }
+        }
+
+        if (cached && !force && cacheAge < HMS_CACHE_MAX_AGE_MS) {
+            await useTranslations(cached, 'cache');
+            this.log.info(`HMS code translations ${lang.toUpperCase()} ${cached.ver} loaded from cache`);
+            return true;
+        }
+
+        // 2. Download
+        try {
+            this.log.info(`Try to get current HMS code translations (${lang.toUpperCase()})`);
+            const response = await axios.get(`https://e.bambulab.com/query.php?lang=${lang}`, {
+                timeout: 10000,
+            });
+            const onlineTran = response.data;
+            if (onlineTran == null || onlineTran.data == null) {
+                throw new Error('empty response');
+            }
+            const tran = onlineTran.data;
+            tran.ver = onlineTran.ver;
+            tran.language = lang.toUpperCase();
+
+            await fs.mkdir(cacheDir, { recursive: true });
+            const tmpFile = `${cacheFile}.${process.pid}.tmp`; // several instances may write at once
+            await fs.writeFile(tmpFile, JSON.stringify(tran));
+            await fs.rename(tmpFile, cacheFile);
+
+            await useTranslations(tran, 'download');
+            this.log.info(`HMS code translations ${lang.toUpperCase()} ${tran.ver} downloaded`);
+            return true;
         } catch (e) {
-            if (e.code === 'ECONNABORTED' || e.message.includes('timeout')) {
+            if (e.code === 'ECONNABORTED' || (e.message && e.message.includes('timeout'))) {
                 this.log.warn(
                     `Translation definitions not updated, cannot connect to Bambulab documentation (timeout)`,
                 );
-                this.log.debug(`[loadHMSErrorCodeTranslations] Timeout details: ${e.message}`);
             } else if (e.code === 'ENOTFOUND' || e.code === 'ECONNREFUSED') {
                 this.log.warn(
                     `Translation definitions not updated, cannot connect to Bambulab documentation (network error)`,
                 );
-                this.log.debug(`[loadHMSErrorCodeTranslations] Network error details: ${e.message}`);
             } else {
                 this.log.warn(`Translation definitions not updated, error downloading from Bambulab documentation`);
-                this.log.debug(`[loadHMSErrorCodeTranslations] Error details: ${e.message} | ${e.stack}`);
             }
+            this.log.debug(`[loadHMSLanguage ${lang}] ${e.message} | ${e.stack}`);
+
+            if (cached) {
+                await useTranslations(cached, 'cache (outdated)');
+                this.log.info(`Using cached HMS code translations ${lang.toUpperCase()} ${cached.ver}`);
+                return true;
+            }
+            return false;
         }
     }
 
@@ -2071,7 +2135,7 @@ class Bambulab extends utils.Adapter {
                         msg = this.buildPrintJobControlMessage('pause');
                         break;
                     case 'updateHMSErrorCodeTranslation':
-                        await this.loadHMSErrorCodeTranslations();
+                        await this.loadHMSErrorCodeTranslations(true);
                         break;
                     case 'stop':
                         this.log.info('Stop-Button → MQTT print.stop');
