@@ -404,13 +404,19 @@ class Bambulab extends utils.Adapter {
                 this.logMqttControlReport(message);
                 if (message && message.print && message && message.print.result) {
                     // Handle values for printer statistics
-                    this.log.debug(`Printer message result ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Printer message result ${JSON.stringify(message)}`);
+                    }
                     // @ts-expect-error if system does not exist function will return false and skip
                 } else if (message && message.print) {
-                    this.log.debug(`Printer Message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Printer Message ${JSON.stringify(message)}`);
+                    }
                     this.messageHandler(message);
                 } else if (printerInfo && printerInfo.command === 'get_version') {
-                    this.log.debug(`Printer version message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Printer version message ${JSON.stringify(message)}`);
+                    }
                     await jsonExplorer.traverseJson(printerInfo, `${this.config.serial}.firmware`, false, false, 0);
                     // @ts-expect-error if command does not exist function will return false and skip
                 } else if (message && message.command) {
@@ -418,13 +424,17 @@ class Bambulab extends utils.Adapter {
                     // @ts-expect-error if system does not exist function will return false and skip
                 } else if (message && message.system) {
                     // Handle values for system messages, used to acknowledge messages
-                    this.log.debug(`System Message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`System Message ${JSON.stringify(message)}`);
+                    }
                 } else if (message && message['t_utc']) {
                     // Handle values for system messages, used to acknowledge messages
                     // this.log.info(`System Message ${JSON.stringify(message)}`);
                     // TimeStamp Message, ignore
                 } else {
-                    this.log.debug(`Unknown Message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Unknown Message ${JSON.stringify(message)}`);
+                    }
                 }
                 clientConnection.connected = true;
                 clientConnection.connectError = false;
@@ -764,6 +774,17 @@ class Bambulab extends utils.Adapter {
     }
 
     /**
+     * True if the instance logs at debug/silly level. Used to skip expensive
+     * JSON.stringify() of full reports, which would otherwise run on every message
+     * even though the debug line is discarded.
+     *
+     * @returns {boolean}
+     */
+    debugEnabled() {
+        return this.log.level === 'debug' || this.log.level === 'silly';
+    }
+
+    /**
      * Handle MQTT messages to ioBroker states
      *
      * @param {object} message - MQTT message to process
@@ -1040,7 +1061,9 @@ class Bambulab extends utils.Adapter {
                 );
                 this._amsTraysClearedThisMessage = [];
             }
-            this.log.debug(`Response of JSONexploer: ${JSON.stringify(returnJONexplorer)}`);
+            if (this.debugEnabled()) {
+                this.log.debug(`Response of JSONexploer: ${JSON.stringify(returnJONexplorer)}`);
+            }
         } catch (e) {
             this.log.error(`[messageHandler] ${e} | ${e.stack}`);
         }
@@ -1136,7 +1159,14 @@ class Bambulab extends utils.Adapter {
             const result = sys.result || sys.reason || sys.msg;
             const resultStr = result != null ? String(result).toUpperCase() : '';
             if (result != null && resultStr !== 'SUCCESS') {
-                this.log.warn(`LED ${sys.led_node || '?'}: ${result}`);
+                const sentAt = this.ledCommandSentAt && this.ledCommandSentAt[sys.led_node];
+                const ownCommand = sentAt && Date.now() - sentAt < 30000;
+                if (ownCommand) {
+                    this.log.warn(`LED ${sys.led_node || '?'}: ${result}`);
+                } else {
+                    // answer to a command of another client or a node this printer does not have
+                    this.log.debug(`LED ${sys.led_node || '?'}: ${result} (not sent by ioBroker)`);
+                }
             }
             const workNode = this.workHeadLedNode();
             if (sys.led_node === workNode && this.config.serial) {
@@ -1164,7 +1194,13 @@ class Bambulab extends utils.Adapter {
                     `print.${pr.command}: ${pr.result} – Job-Steuerung über Cloud am H2D oft blockiert (wie Lüfter); LAN-Modus am Drucker + connectionMode=lan.`,
                 );
             } else {
-                this.log.warn(`print.${pr.command || '?'}: ${pr.result}`);
+                const sentAt = this.printCommandSentAt && this.printCommandSentAt[pr.command];
+                if (sentAt && Date.now() - sentAt < 30000) {
+                    this.log.warn(`print.${pr.command || '?'}: ${pr.result}`);
+                } else {
+                    // answer to a command of another client (Bambu Studio, Handy, display)
+                    this.log.debug(`print.${pr.command || '?'}: ${pr.result} (not sent by ioBroker)`);
+                }
             }
             if (pr.command === 'set_fan' || pr.command === 'gcode_line') {
                 this.markCloudPrintControlBlocked();
@@ -1670,7 +1706,9 @@ class Bambulab extends utils.Adapter {
         } else {
             this.log.info(`MQTT → ${brief}`);
         }
-        this.log.debug(`Publish message ${JSON.stringify(msg)}`);
+        if (this.debugEnabled()) {
+            this.log.debug(`Publish message ${JSON.stringify(msg)}`);
+        }
 
         const topic = `device/${this.config.serial}/request`;
         const cmd = msg.print && msg.print.command;
@@ -1680,6 +1718,20 @@ class Bambulab extends utils.Adapter {
         if (!client || !client.connected) {
             this.log.debug(`MQTT → ${brief} skipped: not connected`);
             return;
+        }
+        // remember own LED commands: the printer reports ledctrl results of ALL clients
+        // (Bambu Studio, Handy, printer display); only answers to our commands are warnings
+        if (msg.system && msg.system.command === 'ledctrl' && msg.system.led_node) {
+            if (!this.ledCommandSentAt) {
+                this.ledCommandSentAt = {};
+            }
+            this.ledCommandSentAt[msg.system.led_node] = Date.now();
+        }
+        if (msg.print && msg.print.command) {
+            if (!this.printCommandSentAt) {
+                this.printCommandSentAt = {};
+            }
+            this.printCommandSentAt[msg.print.command] = Date.now();
         }
         client.publish(topic, JSON.stringify(msg), { qos, retain: false }, error => {
             if (error) {
