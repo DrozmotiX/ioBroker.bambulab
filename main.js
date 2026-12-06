@@ -28,10 +28,46 @@ const clientConnection = {
     connectError: false,
     initiated: false,
     reconnectMessageShown: false, // Track if we've shown the reconnection message
-    messageBuffer: false, // Track if message buffer is active
     /** Cloud: kein erneuter Login/Mail bis Nutzer Code oder Token in der Config hat */
     cloudAuthHold: false,
 };
+
+/**
+ * Keys whose value always replaces the buffered value instead of being merged.
+ * hms is sent as a complete list – merging old and new entries would keep resolved errors.
+ */
+const REPLACE_ON_MERGE = new Set(['hms']);
+
+/**
+ * Deep-merge a newer MQTT report into a buffered one (in place).
+ * Objects and arrays are merged key by key (arrays by index), so partial delta reports
+ * (P1/A1/H2 send only changed fields) are not lost while the message buffer is active.
+ * The result equals processing all buffered reports one after another.
+ *
+ * @param {Record<string, any>} target - buffered (older) report, modified in place
+ * @param {Record<string, any>} src - newer report
+ * @returns {Record<string, any>} target
+ */
+function mergeReport(target, src) {
+    for (const key of Object.keys(src)) {
+        const s = src[key];
+        const t = target[key];
+        if (
+            !REPLACE_ON_MERGE.has(key) &&
+            s !== null &&
+            t !== null &&
+            typeof s === 'object' &&
+            typeof t === 'object' &&
+            Array.isArray(s) === Array.isArray(t)
+        ) {
+            mergeReport(t, s);
+        } else {
+            target[key] = s;
+        }
+    }
+    return target;
+}
+
 const timeouts = {}; // Object array containing all running timers
 const errorCodesHMS = {}; // Object array of translated error codes
 let language = 'en'; // System language to handle error code translations, default EN
@@ -731,24 +767,98 @@ class Bambulab extends utils.Adapter {
      * @param {object} message - MQTT message to process
      */
     async messageHandler(message) {
+        // Message buffer (throttle with merge): the first report is processed immediately,
+        // reports arriving within the next `messageBuffer` seconds are merged and processed
+        // once at the end of the window. Nothing is dropped, so delta reports stay consistent.
+        // Changes of gcode_state / print_error are processed at once (no delay for status/alerts).
+        const bufferSec = Number(this.config.messageBuffer) || 0;
+        if (bufferSec <= 0) {
+            return this.processReport(message);
+        }
+
+        if (!timeouts['messageBuffer'] && !this.pendingReport && !this.reportBusy) {
+            this.startReportWindow(bufferSec);
+            return this.processReport(message);
+        }
+
+        this.pendingReport = this.pendingReport ? mergeReport(this.pendingReport, message) : message;
+
+        const pm = message.print;
+        const urgent =
+            pm &&
+            ((pm.gcode_state !== undefined && pm.gcode_state !== this.lastGcodeState) ||
+                (pm.print_error !== undefined && pm.print_error !== this.lastPrintError));
+        if (urgent) {
+            this.log.debug('Message buffer active, status change processed immediately');
+            this.urgentPending = true;
+            return this.flushPendingReport();
+        }
+        if (!timeouts['messageBuffer']) {
+            this.startReportWindow(bufferSec);
+        }
+        this.log.debug('Message buffer active, report merged');
+    }
+
+    /**
+     * Start the buffer window; at its end buffered reports are processed.
+     *
+     * @param {number} bufferSec - window length in seconds
+     */
+    startReportWindow(bufferSec) {
+        timeouts['messageBuffer'] = this.setTimeout(() => {
+            timeouts['messageBuffer'] = null;
+            if (this.pendingReport) {
+                // keep throttling while reports keep coming
+                this.startReportWindow(bufferSec);
+                this.flushPendingReport();
+            }
+        }, bufferSec * 1000);
+    }
+
+    /** Process the buffered (merged) report, serialized so two runs never overlap. */
+    async flushPendingReport() {
+        if (this.reportBusy) {
+            // a run is active – its end picks up pendingReport
+            return;
+        }
+        while (this.pendingReport) {
+            const report = this.pendingReport;
+            this.pendingReport = null;
+            this.urgentPending = false;
+            await this.processReport(report);
+        }
+    }
+
+    /**
+     * Process one (possibly merged) MQTT report.
+     *
+     * @param {object} message - MQTT message to process
+     */
+    async processReport(message) {
+        this.reportBusy = true;
         try {
-            // Implement message buffer to avoid processing too many messages in a short time
-            if (clientConnection.messageBuffer === false) {
-                try {
-                    this.log.debug(`Message buffer inactive, message processing`);
-                    if (this.config.messageBuffer > 0) {
-                        clientConnection.messageBuffer = true;
-                        timeouts['messageBuffer'] = this.setTimeout(() => {
-                            // Request data for P1p printer series
-                            clientConnection.messageBuffer = false;
-                        }, this.config.messageBuffer * 1000);
-                    }
-                } catch (e) {
-                    this.log.error(`[MQTT Message handler] ${e}`);
+            await this.processReportInner(message);
+        } finally {
+            this.reportBusy = false;
+        }
+        // reports merged while this run was active (status changes never wait for the window)
+        if (this.pendingReport && (this.urgentPending || !timeouts['messageBuffer'])) {
+            await this.flushPendingReport();
+        }
+    }
+
+    /**
+     * @param {object} message - MQTT message to process
+     */
+    async processReportInner(message) {
+        try {
+            if (message.print) {
+                if (message.print.gcode_state !== undefined) {
+                    this.lastGcodeState = message.print.gcode_state;
                 }
-            } else {
-                this.log.debug(`Message buffer active, skipping message processing`);
-                return; // Ignore Message
+                if (message.print.print_error !== undefined) {
+                    this.lastPrintError = message.print.print_error;
+                }
             }
 
             if (message.print) {
@@ -1826,6 +1936,7 @@ class Bambulab extends utils.Adapter {
                 this.clearTimeout(timeouts['messageBuffer']);
                 timeouts['messageBuffer'] = null;
             }
+            this.pendingReport = null;
             if (timeouts['watchdog']) {
                 this.clearInterval(timeouts['watchdog']);
                 timeouts['watchdog'] = null;
