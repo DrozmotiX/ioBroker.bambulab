@@ -36,6 +36,12 @@ Uses the same cloud MQTT broker as the Bambu app / Home Assistant ([issue #186](
 - **Cloud** = mainly **monitoring** and **limited control** (e.g. chamber LED). On **H2D**, firmware often **rejects** remote `print.*` (fans, pause, G-code); see state `info.cloudPrintControlBlocked`.
 - Details: [`docs/CLOUD.md`](docs/CLOUD.md) (German/English).
 
+### Upgrading from 0.4.x
+
+Version 0.5.0 stored the serial number differently, so printers upgraded from 0.4.x connected but received no data ([#320](https://github.com/DrozmotiX/ioBroker.bambulab/issues/320)). From 0.5.1 the adapter migrates the serial number automatically on the first start and restarts the instance once. If the log shows *"The serial number is stored encrypted and cannot be decrypted"*, enter the serial number again in the instance settings.
+
+Each instance runs in its own process (compact mode is disabled), because several printers in one process shared their connection ([#321](https://github.com/DrozmotiX/ioBroker.bambulab/issues/321)).
+
 ## Finding the API Token and Serial Number
 
 The location of the API token and serial number depends on your printer model:
@@ -109,6 +115,9 @@ All of this helps me to provide error-free adapters that basically never crash.
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
+* (DutchmanNL) Compact mode disabled: several instances in one process shared the MQTT connection and timers (#321)
+* (ioBroker-Bot) Dependency @iobroker/testing updated to 6.3.4 (#324)
 * (Mopemaster) Reconnect reliably after a lost connection: no crash when a command is sent without connection, connection watchdog, reconnectPeriod 30 s instead of 30 ms (#320)
 * (Mopemaster) Message buffer merges buffered reports instead of dropping them, so delta values (progress, layer, status) stay current; status changes are processed immediately (#320)
 * (Mopemaster) HMS translations cached once per system instead of a 400 KB state per instance, English fallback for untranslated codes, phantom code HMS_1000_0010_0000 removed

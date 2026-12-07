@@ -21,6 +21,7 @@ const { canonicalizeSerial, decodeH2NozzleTemperatures, decodeH2ChamberTemperatu
 const bambuCloud = require('./lib/bambu-cloud'); // LAN vs. Cloud MQTT (Fork)
 const mqttPrintCoerce = require('./lib/mqtt_print_coerce');
 const amsTrayNormalize = require('./lib/ams_tray_normalize');
+const { isEncryptedNativeValue } = require('./lib/encrypted_native');
 
 let client; // Memory to store client connection information
 const clientConnection = {
@@ -112,6 +113,40 @@ class Bambulab extends utils.Adapter {
     }
 
     /**
+     * Migrates a serial number that is still stored encrypted (#320).
+     *
+     * Up to 0.4.x `serial` was listed in `encryptedNative`. 0.5.0 removed it from that list, so
+     * js-controller no longer decrypts it and the adapter subscribed to `device/<ciphertext>/report`,
+     * which never receives data. The value is decrypted and written back as plain text. Writing the
+     * instance object restarts the instance once; after that the serial number is plain text.
+     */
+    async migrateEncryptedSerial() {
+        if (!isEncryptedNativeValue(this.config.serial)) {
+            return;
+        }
+        let plain;
+        try {
+            plain = String(this.decrypt(String(this.config.serial).trim()) || '').trim();
+        } catch (e) {
+            plain = '';
+            this.log.debug(`[migrateEncryptedSerial] ${e.message || e}`);
+        }
+        if (!plain || isEncryptedNativeValue(plain)) {
+            this.log.error(
+                'The serial number is stored encrypted and cannot be decrypted. Please enter the serial number again in the instance settings.',
+            );
+            return;
+        }
+        this.config.serial = plain;
+        this.log.info('Serial number from version 0.4.x was stored encrypted, migrated to plain text (#320)');
+        try {
+            await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, { native: { serial: plain } });
+        } catch (e) {
+            this.log.warn(`Could not save the migrated serial number: ${e.message || e}`);
+        }
+    }
+
+    /**
      * Is called when databases are connected and adapter received configuration.
      */
     async onReady() {
@@ -122,6 +157,9 @@ class Bambulab extends utils.Adapter {
         if (sys_conf && sys_conf.common.language) {
             language = sys_conf.common.language;
         }
+
+        // 0.4.x stored the serial number encrypted; since 0.5.0 it is plain text (#320)
+        await this.migrateEncryptedSerial();
 
         // Reset the connection indicator during startup
         await this.setState('info.connection', false, true);
