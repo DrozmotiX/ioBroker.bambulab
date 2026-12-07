@@ -79,17 +79,23 @@ The location of the API token and serial number depends on your printer model:
 2. The access token is directly visible in network settings
 3. Serial number can be found in the same menu or in device information
 
-**Note:** You must select the printer model correctly when adding the printer. X1 and H2 series push messages after the initial request, while P1x series needs to request by interval setting (default every 5 seconds).
+**Note:** You must select the printer model correctly when adding the printer. X1, H2C and H3C push messages after the initial request, while P1, P2S, H2D and X2D need to request by interval setting (default every 5 seconds).
 
 ## Supported models
-| Printer-Model | Status                  |
-|---------------|-------------------------|
-| AMS           | :white_check_mark:      |
-| A1            | :white_check_mark:      |
-| H2C           | :white_check_mark:      |
-| P1p           | :white_check_mark:      |
-| P1s           | :white_check_mark:      |
-| X1            | :white_check_mark:      |
+| Printer-Model | Model in the device manager | Status                  |
+|---------------|-----------------------------|-------------------------|
+| AMS           | –                           | :white_check_mark:      |
+| A1            | A1-Series                   | :white_check_mark:      |
+| H2C           | H2C-Series                  | :white_check_mark:      |
+| H2D           | H2D-Series                  | :white_check_mark:      |
+| H3C           | H3C-Series                  | :white_check_mark: new, feedback welcome |
+| P1p           | P1-Series                   | :white_check_mark:      |
+| P1s           | P1-Series                   | :white_check_mark:      |
+| P2S           | P2S-Series                  | :white_check_mark: new, feedback welcome |
+| X1            | X1-Series                   | :white_check_mark:      |
+| X2D           | X2D-Series                  | :white_check_mark: new, feedback welcome |
+
+If you configured a P2S, X2D or H3C as another model so far, edit the printer in the tab **Printers** and select its own model.
 
 ## Supported commands
 | Command            | X1C                 | X1                  | P1P                      | P1S                      | A1                       |
@@ -135,6 +141,9 @@ All of this helps me to provide error-free adapters that basically never crash.
 ### __WORK IN PROGRESS__
 * (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
 * (DutchmanNL) Compact mode disabled: several instances in one process shared the MQTT connection and timers (#321)
+* (DutchmanNL) New models P2S, X2D and H3C in the device manager. The P2S connects again: the LAN connection is limited to TLS 1.2, because P2S firmware 01.02 never answers TLS 1.3 (#275, #258, #322)
+* (DutchmanNL) Stage codes 22–82 of newer firmware translated (e.g. 39 = Calibrating nozzle offset), 255 is shown as Idle; state attribute definitions for H3C/X2D/P2S fields added (#322)
+* (DutchmanNL) Fixed: G-code and homing were blocked on idle P1 printers, which report stage 255 when idle; the finish time was calculated while idle
 * (DutchmanNL) New: several printers in one instance. Printers are added, changed and deleted in the new tab "Printers" (device manager), the access code is stored encrypted in the device object. The printer of the instance settings is moved there automatically, state IDs stay the same (#56)
 * (DutchmanNL) New: state `<serial>.info.online` per printer, `info.connection` is true while all printers are connected. `info.cloudPrintControlBlocked` and `info.mqttPrintFun` moved below the printer (#56)
 * (DutchmanNL) Instance settings split into the tabs Printers, Settings and Bambu Cloud, the unused field "Upload g-code file" was removed (#313). Requires admin 7.8.20 or newer

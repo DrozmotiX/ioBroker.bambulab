@@ -135,3 +135,55 @@ describe('Device manager form', () => {
         expect(settings.printerModel).to.equal('');
     });
 });
+
+describe('Printer models P2S, X2D, H3C (#258, #275, #322)', () => {
+    const models = require('../lib/models');
+    const convert = require('../lib/converter');
+    const { buildLanMqttConnect } = require('../lib/bambu-cloud');
+
+    it('offers the new models in the device manager', () => {
+        expect(models.PRINTER_MODELS).to.include.members(['P2S-Series', 'X2D-Series', 'H3C-Series']);
+        // values stored in existing device objects must stay available
+        expect(models.PRINTER_MODELS).to.include.members([
+            'A1-Series',
+            'H2C-Series',
+            'H2D-Series',
+            'P1-Series',
+            'X1-Series',
+        ]);
+    });
+
+    it('polls P2S and X2D like P1 and H2D', () => {
+        expect(models.needsPolling('P2S-Series')).to.equal(true);
+        expect(models.needsPolling('X2D-Series')).to.equal(true);
+        expect(models.needsPolling('X1-Series')).to.equal(false);
+    });
+
+    it('switches the H3C work light with heatbed_light', () => {
+        const h3c = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'H3C-Series' });
+        const x1 = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'X1-Series' });
+        expect(h3c.workHeadLedNode()).to.equal('heatbed_light');
+        expect(x1.workHeadLedNode()).to.equal('work_light');
+    });
+
+    it('translates the new stage codes and 255 (idle)', () => {
+        expect(convert.stageParser(39)).to.equal('Calibrating nozzle offset');
+        expect(convert.stageParser(82)).to.equal('Stabilizing heatbed');
+        expect(convert.stageParser(255)).to.equal('Idle');
+        expect(convert.stageParser(99)).to.equal('99');
+    });
+
+    it('does not block G-code while a P1/P2 printer reports 255 (idle)', () => {
+        const p = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'P2S-Series' });
+        p.currentPrintingState = 255;
+        p.lastGcodeState = 'IDLE';
+        expect(p.shouldBlockGcodeCommand('G28')).to.equal(false);
+        p.lastGcodeState = 'RUNNING';
+        expect(p.shouldBlockGcodeCommand('G28')).to.equal(true);
+    });
+
+    it('limits the LAN connection to TLS 1.2 (P2S hangs on TLS 1.3)', () => {
+        const connect = buildLanMqttConnect({ host: '192.168.1.20', Password: 'x' });
+        expect(connect.options.maxVersion).to.equal('TLSv1.2');
+    });
+});
