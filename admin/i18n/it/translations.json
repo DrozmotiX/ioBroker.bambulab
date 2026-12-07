@@ -1,7 +1,5 @@
 {
     "A1-Series": "Serie A1",
-    "API token from printer network settings - see README for detailed instructions per printer model": "Token API dalle impostazioni di rete della stampante - vedere il README per istruzioni dettagliate per modello di stampante",
-    "Access Token": "Access Token",
     "Device serial number from printer network settings - required for authentication": "Numero di serie del dispositivo dalle impostazioni di rete della stampante - richiesto per l'autenticazione",
     "H2C-Series": "Serie H2C",
     "H2D-Series": "Serie H2D",
@@ -22,5 +20,5 @@
     "Bambu Cloud": "Bambu Cloud",
     "Bambu Cloud account": "Account Bambu Cloud",
     "Only needed for printers with connection mode Cloud. All cloud printers of this instance use this account.": "Necessario solo per le stampanti con modalità di connessione Cloud. Tutte le stampanti cloud di questa istanza usano questo account.",
-    "All models except X1 series (X1 sends data by itself), all printers of this instance": "Tutti i modelli tranne la serie X1 (X1 invia i dati da sola), per tutte le stampanti di questa istanza"
+    "Only for models that send changes only (A1, P1, P2S, H2D, X2D), all printers of this instance": "Solo per i modelli che inviano solo le modifiche (A1, P1, P2S, H2D, X2D), per tutte le stampanti di questa istanza"
 }

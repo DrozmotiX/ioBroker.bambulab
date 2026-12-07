@@ -34,7 +34,7 @@
                 "requestInterval": {
                     "type": "number",
                     "label": "Seconds between data polling",
-                    "help": "All models except X1 series (X1 sends data by itself), all printers of this instance",
+                    "help": "Only for models that send changes only (A1, P1, P2S, H2D, X2D), all printers of this instance",
                     "xs": 12,
                     "sm": 12,
                     "md": 6,

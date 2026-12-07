@@ -19,7 +19,7 @@ const bambuCloud = require('./lib/bambu-cloud'); // LAN vs. Cloud MQTT (Fork)
 const { isEncryptedNativeValue } = require('./lib/encrypted_native');
 const { Printer } = require('./lib/printer');
 const BambulabDeviceManagement = require('./lib/deviceManagement');
-const { normalizePrinterModel } = require('./lib/printer_models');
+const { normalizePrinterModel } = require('./lib/models');
 
 const HMS_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // re-download HMS translations at most once per day
 

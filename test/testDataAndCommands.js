@@ -2,7 +2,7 @@ const { expect } = require('chai');
 const jsonExplorer = require('iobroker-jsonexplorer');
 const convert = require('../lib/converter');
 const { Printer } = require('../lib/printer');
-const { normalizePrinterModel } = require('../lib/printer_models');
+const { normalizePrinterModel } = require('../lib/models');
 
 /**
  * Fake adapter: records state writes, warnings and timers.

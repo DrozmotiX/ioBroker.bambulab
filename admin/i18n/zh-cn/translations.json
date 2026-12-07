@@ -1,7 +1,5 @@
 {
     "A1-Series": "A1系列",
-    "API token from printer network settings - see README for detailed instructions per printer model": "来自打印机网络设置的 API 令牌——请参阅 README 获取各型号打印机的详细说明",
-    "Access Token": "Access Token",
     "Device serial number from printer network settings - required for authentication": "来自打印机网络设置的设备序列号——认证时必需",
     "H2C-Series": "H2C系列",
     "H2D-Series": "H2D系列",
@@ -22,5 +20,5 @@
     "Bambu Cloud": "Bambu 云",
     "Bambu Cloud account": "Bambu 云账户",
     "Only needed for printers with connection mode Cloud. All cloud printers of this instance use this account.": "仅连接方式为云的打印机需要。此实例的所有云打印机都使用此账户。",
-    "All models except X1 series (X1 sends data by itself), all printers of this instance": "除 X1 系列外的所有型号（X1 会自行发送数据），适用于此实例的所有打印机"
+    "Only for models that send changes only (A1, P1, P2S, H2D, X2D), all printers of this instance": "仅适用于只发送变更的型号（A1、P1、P2S、H2D、X2D），适用于此实例的所有打印机"
 }
