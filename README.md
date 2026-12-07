@@ -60,23 +60,23 @@ Version 0.5.0 stored the serial number differently, so printers upgraded from 0.
 
 Each instance runs in its own process (compact mode is disabled, [#321](https://github.com/DrozmotiX/ioBroker.bambulab/issues/321)). To save memory, run several printers in one instance instead of one instance per printer.
 
-## Finding the API Token and Serial Number
+## Finding the Access Code and Serial Number
 
-The location of the API token and serial number depends on your printer model:
+The printer shows the LAN **access code** (older versions of this README called it API token or access token). The location of the access code and serial number depends on your printer model:
 
 ### A1/A1 mini Series
 1. Navigate to **Settings** → **Network** on your printer display
 2. Enable **"LAN Mode Only"** (nur Lan-Modus)
-3. Once enabled, IP address, access token, and serial number will be displayed
+3. Once enabled, IP address, access code and serial number will be displayed
 
 ### P1S Series  
 1. Navigate to **Settings** → **Network** on your printer display
-2. The access token is directly visible in network settings (no LAN mode required)
+2. The access code is directly visible in network settings (no LAN mode required)
 3. Serial number can be found in the same menu or in device information
 
 ### X1/X1C Series
 1. Navigate to **Settings** → **Network** on your printer display  
-2. The access token is directly visible in network settings
+2. The access code is directly visible in network settings
 3. Serial number can be found in the same menu or in device information
 
 **Note:** You must select the printer model correctly when adding the printer. X1 and H2 series push messages after the initial request, while P1x series needs to request by interval setting (default every 5 seconds).
@@ -116,21 +116,16 @@ If you like my work, please consider a personal donation
 (this is a personal Donate link for DutchmanNL, no relation to the ioBroker Project !)  
 [![Donate](https://raw.githubusercontent.com/DrozmotiX/ioBroker.sourceanalytix/master/admin/button.png)](http://paypal.me/DutchmanNL)
 
-## What is Sentry.io and what is reported to the servers of that company?
-Sentry.io is a service for developers to get an overview about errors from their applications. And exactly this is implemented in this adapter.
-
-When the adapter crashes or any other Code error happens,
-this error message that also appears in the ioBroker log is submitted to Sentry.
-When you allow iobroker GmbH to collect diagnostic data, then also your installation ID
-(this is just a unique ID **without** any additional infos about you, email, name or such) is included.
-This allows Sentry to group errors and show how many unique users are affected by such an error.
-All of this helps me to provide error-free adapters that basically never crash.
-
-
 ## Changelog
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: a truncated or invalid MQTT message no longer causes an unhandled error, it is logged and skipped (#306)
+* (DutchmanNL) README and admin texts consistently say "access code" like the printer display, stale "Access Token" translations removed (#312)
+* (DutchmanNL) README: outdated Sentry section removed, the adapter does not use Sentry (#314)
+* (DutchmanNL) German adapter name starts with "Bambulab" for alphabetical sorting (#270)
+* (DutchmanNL) Adapter logo is now a real PNG file (#286)
+* (DutchmanNL) State name of `cur_state_code` corrected (#308)
 -->
 ### __WORK IN PROGRESS__
 * (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
@@ -140,9 +135,9 @@ All of this helps me to provide error-free adapters that basically never crash.
 * (DutchmanNL) Instance settings split into the tabs Printers, Settings and Bambu Cloud, the unused field "Upload g-code file" was removed (#313). Requires admin 7.8.20 or newer
 * (DutchmanNL) Internal: connection, timers and report processing moved into one object per printer (`lib/printer.js`), first step towards several printers in one instance (#56). No change in states or settings
 * (ioBroker-Bot) Dependency @iobroker/testing updated to 6.3.4 (#324)
-* (Mopemaster) Reconnect reliably after a lost connection: no crash when a command is sent without connection, connection watchdog, reconnectPeriod 30 s instead of 30 ms (#320)
-* (Mopemaster) Message buffer merges buffered reports instead of dropping them, so delta values (progress, layer, status) stay current; status changes are processed immediately (#320)
-* (Mopemaster) HMS translations cached once per system instead of a 400 KB state per instance, English fallback for untranslated codes, phantom code HMS_1000_0010_0000 removed
+* (Mopemaster) Reconnect reliably after a lost connection: no crash when a command is sent without connection, connection watchdog, reconnectPeriod 30 s instead of 30 ms, correct timer cleanup on unload (#297, #310)
+* (Mopemaster) Message buffer merges buffered reports instead of dropping them, so delta values (progress, layer, status) stay current; status changes are processed immediately (#300)
+* (Mopemaster) HMS translations cached once per system instead of a 400 KB state per instance, English fallback for untranslated codes, phantom code HMS_1000_0010_0000 removed (#303)
 * (Mopemaster) Less log spam and CPU: no LED/print warnings for commands of other clients, no debug strings built when debug logging is off
 
 ### 0.5.0 (2026-11-25)
