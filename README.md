@@ -13,6 +13,9 @@
 
 ## Bambulab 3D-Printing adapter for ioBroker
 
+> 📖 **Documentation:** all detailed pages are collected in the [`docs`](https://github.com/DrozmotiX/ioBroker.bambulab/tree/main/docs) folder, e.g. the [Bambu Cloud connection](docs/CLOUD.md). This README covers the quick start.
+> Questions and help: [ioBroker forum thread](https://forum.iobroker.net/topic/61585/bambu-lab-3d-drucker-mqtt-integration) · Bugs and feature requests: [GitHub issues](https://github.com/DrozmotiX/ioBroker.bambulab/issues)
+
 ## Getting started
 
 With credits to [kmxak](https://forum.iobroker.net/user/kmxak), [djalexz](https://forum.iobroker.net/user/djalexz), all other involved and inspired by [this forum thread](https://forum.iobroker.net/topic/61585/bambu-lab-3d-drucker-mqtt-integration)
