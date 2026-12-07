@@ -15,7 +15,7 @@
 
 Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network or through the Bambu Cloud. Follow every print live, react to errors and control the printer from scripts, Blockly or your visualisation.
 
-> 📖 **[Documentation](docs/README.md)** – setup, commands, Bambu Cloud and upgrade notes in detail. This page gives the overview.
+> 📖 **Documentation:** [English](docs/en/README.md) · [Deutsch](docs/de/README.md) – setup, Bambu Cloud, states, commands and troubleshooting. This page gives the overview.
 
 ## Features
 
@@ -31,11 +31,11 @@ Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network 
 ## Quick start
 
 1. Install the adapter and open the instance settings.
-2. Find the **IP address**, **access code** and **serial number** on the printer display under **Settings → Network** ([where exactly](docs/setup.md#finding-the-access-code-and-serial-number)).
+2. Find the **IP address**, **access code** and **serial number** on the printer display under **Settings → Network** ([where exactly](docs/en/01.erste-schritte/02.drucker-vorbereiten.md#printer-s-access-code)).
 3. Tab **Printers** → **Add printer**: enter serial number, model, connection mode LAN, IP address and access code.
 4. Save. The printer card turns online and the states appear below `bambulab.0.<serial number>`.
 
-Cloud instead of LAN, instance settings and details: **[Setup](docs/setup.md)**. Coming from an older version: **[Upgrading](docs/upgrade.md)**.
+Cloud instead of LAN: **[Bambu Cloud](docs/en/02.anleitungen/02.bambu-cloud.md)**. Coming from an older version: **[Update from 0.4.x or 0.5.x](docs/en/01.erste-schritte/01.voraussetzungen-installation-update.md#run-version-0-4-x)**.
 
 ## Supported models
 | Printer-Model | Model in the device manager | Status                  |
@@ -51,9 +51,9 @@ Cloud instead of LAN, instance settings and details: **[Setup](docs/setup.md)**.
 | X1            | X1-Series                   | :white_check_mark:      |
 | X2D           | X2D-Series                  | :white_check_mark: new, feedback welcome |
 
-Polling and model selection: [Setup](docs/setup.md#adding-printers).
+Polling and model selection: [Which model do I select?](docs/en/01.erste-schritte/03.erster-drucker.md#printers-supported-model-select)
 
-Supported commands per model: [Commands](docs/commands.md).
+Commands: [Control commands and fans](docs/en/03.referenz/04.steuerbefehle.md).
 
 ## Credits
 
@@ -80,6 +80,7 @@ If you like my work, please consider a personal donation
 * (DutchmanNL) Custom G-code: every line is checked, `G2`, `G3` and `G92` are blocked during a print as well; invalid temperature values are rejected (#311)
 -->
 ### __WORK IN PROGRESS__
+* (DutchmanNL) New user documentation in German and English (`docs/de`, `docs/en`), built from the questions in the forum and the issues. It replaces `docs/setup.md`, `docs/commands.md` and `docs/upgrade.md`
 * (DutchmanNL) Fixed: a truncated or invalid MQTT message no longer causes an unhandled error, it is logged and skipped (#306)
 * (DutchmanNL) README and admin texts consistently say "access code" like the printer display, stale "Access Token" translations removed (#312)
 * (DutchmanNL) README rewritten as a short overview, details moved to the new documentation in `docs/` (setup, commands, upgrading)
