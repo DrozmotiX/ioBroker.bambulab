@@ -1,7 +1,5 @@
 {
     "A1-Series": "Serie A1",
-    "API token from printer network settings - see README for detailed instructions per printer model": "Token API de la configuración de red de la impresora - consulte el README para instrucciones detalladas según el modelo de impresora",
-    "Access Token": "Token de acceso",
     "Device serial number from printer network settings - required for authentication": "Número de serie del dispositivo de la configuración de red de la impresora - requerido para la autenticación",
     "H2C-Series": "Serie H2C",
     "H2D-Series": "Serie H2D",
