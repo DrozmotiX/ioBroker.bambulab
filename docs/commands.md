@@ -19,6 +19,8 @@ Commands are written to the states in `<serial number>.control`. Over a Cloud co
 | Temperature-Nozzle | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
 | Speed Level        | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
 
+The table lists the models that have been tested. H2C, H2D, H3C, P2S and X2D use the same commands, but have not been checked command by command yet: please report what works in the [GitHub issues](https://github.com/DrozmotiX/ioBroker.bambulab/issues).
+
 ## Custom G-code safety lock
 
 While a print is running, movement commands in custom G-code (G0, G1, G28, G90, G91) are blocked, so a script cannot crash the print head into the print.

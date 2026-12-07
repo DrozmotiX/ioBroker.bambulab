@@ -38,14 +38,20 @@ Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network 
 Cloud instead of LAN, instance settings and details: **[Setup](docs/setup.md)**. Coming from an older version: **[Upgrading](docs/upgrade.md)**.
 
 ## Supported models
-| Printer-Model | Status                  |
-|---------------|-------------------------|
-| AMS           | :white_check_mark:      |
-| A1            | :white_check_mark:      |
-| H2C           | :white_check_mark:      |
-| P1p           | :white_check_mark:      |
-| P1s           | :white_check_mark:      |
-| X1            | :white_check_mark:      |
+| Printer-Model | Model in the device manager | Status                  |
+|---------------|-----------------------------|-------------------------|
+| AMS           | –                           | :white_check_mark:      |
+| A1            | A1-Series                   | :white_check_mark:      |
+| H2C           | H2C-Series                  | :white_check_mark:      |
+| H2D           | H2D-Series                  | :white_check_mark:      |
+| H3C           | H3C-Series                  | :white_check_mark: new, feedback welcome |
+| P1p           | P1-Series                   | :white_check_mark:      |
+| P1s           | P1-Series                   | :white_check_mark:      |
+| P2S           | P2S-Series                  | :white_check_mark: new, feedback welcome |
+| X1            | X1-Series                   | :white_check_mark:      |
+| X2D           | X2D-Series                  | :white_check_mark: new, feedback welcome |
+
+Polling and model selection: [Setup](docs/setup.md#adding-printers).
 
 Supported commands per model: [Commands](docs/commands.md).
 
@@ -73,6 +79,9 @@ If you like my work, please consider a personal donation
 * (DutchmanNL) State name of `cur_state_code` corrected (#308)
 * (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
 * (DutchmanNL) Compact mode disabled: several instances in one process shared the MQTT connection and timers (#321)
+* (DutchmanNL) New models P2S, X2D and H3C in the device manager. The P2S connects again: the LAN connection is limited to TLS 1.2, because P2S firmware 01.02 never answers TLS 1.3 (#275, #258, #322)
+* (DutchmanNL) Stage codes 22–82 of newer firmware translated (e.g. 39 = Calibrating nozzle offset), 255 is shown as Idle; state attribute definitions for H3C/X2D/P2S fields added (#322)
+* (DutchmanNL) Fixed: G-code and homing were blocked on idle P1 printers, which report stage 255 when idle; the finish time was calculated while idle
 * (DutchmanNL) New: several printers in one instance. Printers are added, changed and deleted in the new tab "Printers" (device manager), the access code is stored encrypted in the device object. The printer of the instance settings is moved there automatically, state IDs stay the same (#56)
 * (DutchmanNL) New: state `<serial>.info.online` per printer, `info.connection` is true while all printers are connected. `info.cloudPrintControlBlocked` and `info.mqttPrintFun` moved below the printer (#56)
 * (DutchmanNL) Instance settings split into the tabs Printers, Settings and Bambu Cloud, the unused field "Upload g-code file" was removed (#313). Requires admin 7.8.20 or newer

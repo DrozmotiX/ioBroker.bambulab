@@ -14,7 +14,7 @@ One instance handles any number of printers. Add them in the instance settings, 
 
 Each printer card shows whether it is connected (`<serial number>.info.online`). The gear icon changes the settings (leave the access code empty to keep it), the trash icon deletes the printer with all its states. `info.connection` of the instance is `true` while all printers are connected.
 
-Select the printer model correctly: X1 and H2 series push their data after the initial request, while the P1 series has to be polled at the interval set in the tab **Settings** (default every 5 seconds).
+Select the printer model correctly: X1, H2C and H3C push their data after the initial request, while P1, P2S, H2D and X2D have to be polled at the interval set in the tab **Settings** (default every 5 seconds). If you configured a P2S, X2D or H3C as another model so far, edit the printer in the tab **Printers** and select its own model.
 
 ## Instance settings
 
