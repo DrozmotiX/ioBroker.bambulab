@@ -18,29 +18,47 @@
 With credits to [kmxak](https://forum.iobroker.net/user/kmxak), [djalexz](https://forum.iobroker.net/user/djalexz), all other involved and inspired by [this forum thread](https://forum.iobroker.net/topic/61585/bambu-lab-3d-drucker-mqtt-integration)
 this adapter integrates Bambulab 3D-Printers into ioBroker.
 
-Choose **connection mode** in the adapter admin:
+One instance handles any number of printers. Add them in the instance settings, tab **Printers** (ioBroker device manager): **Add printer**, then enter
+
+- **serial number** (all states of the printer are created below `bambulab.0.<serial number>`),
+- **name** (optional),
+- **printer model**,
+- **connection mode** LAN or Cloud,
+- for LAN the printer **IP address** and **access code**.
+
+Each printer card shows whether it is connected (`<serial number>.info.online`). The gear icon changes the settings (leave the access code empty to keep it), the trash icon deletes the printer with all its states. `info.connection` of the instance is `true` while all printers are connected.
+
+The tab **Settings** holds the polling interval and the message buffer, which apply to all printers. The tab **Bambu Cloud** holds the Bambu account, which is only needed for printers with connection mode Cloud.
 
 ### LAN (default)
 
-Provide printer **IP address**, **LAN access code** (API token), **serial number**, and **model**.  
+Provide printer **IP address**, **LAN access code**, **serial number** and **model**.  
 Required for **full control** (fans, temperatures, G-code). On **H2D**, enable **developer mode (3D print)** on the printer when using third-party control over LAN.
 
-Credentials are stored locally and not shared with third parties.
+Credentials are stored locally and not shared with third parties. The access code is stored encrypted in the device object of the printer.
 
 ### Cloud (optional, Bambu account)
 
 Uses the same cloud MQTT broker as the Bambu app / Home Assistant ([issue #186](https://github.com/DrozmotiX/ioBroker.bambulab/issues/186)):
 
 - **Email code login** (Google/OAuth-friendly); token stored under the adapter instance data directory.
-- **Default remains LAN** for new instances.
-- **Cloud** = mainly **monitoring** and **limited control** (e.g. chamber LED). On **H2D**, firmware often **rejects** remote `print.*` (fans, pause, G-code); see state `info.cloudPrintControlBlocked`.
+- One Bambu account per instance, used by all printers with connection mode Cloud.
+- **Cloud** = mainly **monitoring** and **limited control** (e.g. chamber LED). On **H2D**, firmware often **rejects** remote `print.*` (fans, pause, G-code); see state `<serial number>.info.cloudPrintControlBlocked`.
 - Details: [`docs/CLOUD.md`](docs/CLOUD.md) (German/English).
+
+### Upgrading from 0.5.x
+
+Up to 0.5.x the printer was configured in the instance settings. On the first start after the update the adapter moves it to the device list (tab **Printers**) and restarts the instance once. All state IDs stay the same, scripts and visualisations keep working.
+
+Two states moved from the instance to the printer: `info.cloudPrintControlBlocked` is now `<serial number>.info.cloudPrintControlBlocked`, `info.mqttPrintFun` is now `<serial number>.info.mqttPrintFun`.
+
+If you ran one instance per printer, you can merge them: add the printers of the other instances in the tab **Printers** of one instance, then delete the other instances. The state IDs of those printers change from `bambulab.<old instance>.<serial number>` to `bambulab.<new instance>.<serial number>`, so update scripts, visualisations and history settings that use them.
 
 ### Upgrading from 0.4.x
 
-Version 0.5.0 stored the serial number differently, so printers upgraded from 0.4.x connected but received no data ([#320](https://github.com/DrozmotiX/ioBroker.bambulab/issues/320)). From 0.5.1 the adapter migrates the serial number automatically on the first start and restarts the instance once. If the log shows *"The serial number is stored encrypted and cannot be decrypted"*, enter the serial number again in the instance settings.
+Version 0.5.0 stored the serial number differently, so printers upgraded from 0.4.x connected but received no data ([#320](https://github.com/DrozmotiX/ioBroker.bambulab/issues/320)). From 0.5.1 the adapter migrates the serial number automatically on the first start and restarts the instance once. If the log shows *"The serial number is stored encrypted and cannot be decrypted"*, add the printer again in the tab **Printers**.
 
-Each instance runs in its own process (compact mode is disabled), because several printers in one process shared their connection ([#321](https://github.com/DrozmotiX/ioBroker.bambulab/issues/321)).
+Each instance runs in its own process (compact mode is disabled, [#321](https://github.com/DrozmotiX/ioBroker.bambulab/issues/321)). To save memory, run several printers in one instance instead of one instance per printer.
 
 ## Finding the API Token and Serial Number
 
@@ -61,7 +79,7 @@ The location of the API token and serial number depends on your printer model:
 2. The access token is directly visible in network settings
 3. Serial number can be found in the same menu or in device information
 
-**Note:** You must select your Printer model correctly in the adapter settings. X1 and H2 series push messages after the initial request, while P1x series needs to request by interval setting (default every 5 seconds).
+**Note:** You must select the printer model correctly when adding the printer. X1 and H2 series push messages after the initial request, while P1x series needs to request by interval setting (default every 5 seconds).
 
 ## Supported models
 | Printer-Model | Status                  |
@@ -117,6 +135,9 @@ All of this helps me to provide error-free adapters that basically never crash.
 ### __WORK IN PROGRESS__
 * (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
 * (DutchmanNL) Compact mode disabled: several instances in one process shared the MQTT connection and timers (#321)
+* (DutchmanNL) New: several printers in one instance. Printers are added, changed and deleted in the new tab "Printers" (device manager), the access code is stored encrypted in the device object. The printer of the instance settings is moved there automatically, state IDs stay the same (#56)
+* (DutchmanNL) New: state `<serial>.info.online` per printer, `info.connection` is true while all printers are connected. `info.cloudPrintControlBlocked` and `info.mqttPrintFun` moved below the printer (#56)
+* (DutchmanNL) Instance settings split into the tabs Printers, Settings and Bambu Cloud, the unused field "Upload g-code file" was removed (#313). Requires admin 7.8.20 or newer
 * (DutchmanNL) Internal: connection, timers and report processing moved into one object per printer (`lib/printer.js`), first step towards several printers in one instance (#56). No change in states or settings
 * (ioBroker-Bot) Dependency @iobroker/testing updated to 6.3.4 (#324)
 * (Mopemaster) Reconnect reliably after a lost connection: no crash when a command is sent without connection, connection watchdog, reconnectPeriod 30 s instead of 30 ms (#320)

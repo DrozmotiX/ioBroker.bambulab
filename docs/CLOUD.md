@@ -4,8 +4,8 @@
 
 ## Einrichtung
 
-1. Admin: **Verbindungsmodus** → **Cloud (MQTT über Bambu-Konto)**
-2. **Seriennummer** und **Druckermodell** (z. B. H2D-Series) setzen
+1. Instanzeinstellungen, Reiter **Drucker** → **Drucker hinzufügen**: **Seriennummer**, **Druckermodell** (z. B. H2D-Series) und **Verbindungsart Cloud (Bambu-Konto)** wählen
+2. Reiter **Bambu Cloud**: Konto eintragen (gilt für alle Cloud-Drucker der Instanz)
 3. **Cloud-Region:** Global (EU/US) – getestet; **China** nur wählbar, **nicht getestet**
 4. Anmeldung:
    - **E-Mail-Code** (empfohlen für Google/OAuth-Konten): Instanz starten → Code per Mail → Feld **Cloud E-Mail-Bestätigungscode** → speichern → einmal neu starten
@@ -33,7 +33,7 @@
 | Werklicht (`lightWorkHead`) | Cloud oft unzuverlässig; **LAN + Dev-Modus: ok** (H2D-Test) |
 | Lüfter Kammer (`big_fan2_speed`) | Cloud blockiert; **LAN: ok** (inkl. Airduct/Klappe) |
 | Heatbreak-Lüfter (`heatbreak_fan_speed`) | am H2D **kein MQTT-Befehl** (Adapter wie HA) |
-| Lüfter, Soll-Temp., Custom G-Code | am H2D oft **gesperrt** → `info.cloudPrintControlBlocked` |
+| Lüfter, Soll-Temp., Custom G-Code | am H2D oft **gesperrt** → `<Seriennummer>.info.cloudPrintControlBlocked` |
 | Pause / Stop / Resume | **Pause am H2D getestet: `failed`** (2026-11-02); Stop/Resume über Cloud nicht empfohlen |
 
 Referenz: [Home Assistant Bambu Lab #1330](https://github.com/greghesp/ha-bambulab/issues/1330) (Remote-Print-Policy).
@@ -52,8 +52,8 @@ Nach Instanz-Update mit `state_attr` heißt der State in der UI „Total usage h
 
 ## States
 
-- **`info.cloudPrintControlBlocked`** – `true`, wenn Firmware `print.*`-Steuerung über Cloud ablehnt; betroffene **control**-States (inkl. Pause/Stop/Resume am H2D) werden dann **read-only**.
-- **`info.mqttPrintFun`** – Roh-Flag aus MQTT (Hex).
+- **`<Seriennummer>.info.cloudPrintControlBlocked`** – `true`, wenn Firmware `print.*`-Steuerung über Cloud ablehnt; betroffene **control**-States (inkl. Pause/Stop/Resume am H2D) werden dann **read-only**.
+- **`<Seriennummer>.info.mqttPrintFun`** – Roh-Flag aus MQTT (Hex).
 - **`control.cloudRequestEmailCode`** – Button: neuen E-Mail-Code anfordern.
 
 Weitere Entwickler-Notizen: [`DEV.md`](../DEV.md) im Repo-Root.

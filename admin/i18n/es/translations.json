@@ -16,5 +16,11 @@
     "Seconds between data polling": "Segundos entre sondeo de datos",
     "Serial number of device": "Número de serie del dispositivo",
     "Upload g-code file": "Subir archivo G-Code",
-    "X1-Series": "Serie X1"
+    "X1-Series": "Serie X1",
+    "Printers": "Impresoras",
+    "Settings": "Ajustes",
+    "Bambu Cloud": "Bambu Cloud",
+    "Bambu Cloud account": "Cuenta de Bambu Cloud",
+    "Only needed for printers with connection mode Cloud. All cloud printers of this instance use this account.": "Solo es necesario para impresoras con modo de conexión Nube. Todas las impresoras en la nube de esta instancia usan esta cuenta.",
+    "Only used for P1 and H2 series, all printers of this instance": "Solo para las series P1 y H2, para todas las impresoras de esta instancia"
 }
