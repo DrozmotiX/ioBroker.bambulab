@@ -136,7 +136,7 @@
     "loglevel": "info",
     "mode": "daemon",
     "type": "hardware",
-    "compact": true,
+    "compact": false,
     "connectionType": "local",
     "dataSource": "push",
     "adminUI": {

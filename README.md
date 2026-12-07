@@ -36,6 +36,12 @@ Uses the same cloud MQTT broker as the Bambu app / Home Assistant ([issue #186](
 - **Cloud** = mainly **monitoring** and **limited control** (e.g. chamber LED). On **H2D**, firmware often **rejects** remote `print.*` (fans, pause, G-code); see state `info.cloudPrintControlBlocked`.
 - Details: [`docs/CLOUD.md`](docs/CLOUD.md) (German/English).
 
+### Upgrading from 0.4.x
+
+Version 0.5.0 stored the serial number differently, so printers upgraded from 0.4.x connected but received no data ([#320](https://github.com/DrozmotiX/ioBroker.bambulab/issues/320)). From 0.5.1 the adapter migrates the serial number automatically on the first start and restarts the instance once. If the log shows *"The serial number is stored encrypted and cannot be decrypted"*, enter the serial number again in the instance settings.
+
+Each instance runs in its own process (compact mode is disabled), because several printers in one process shared their connection ([#321](https://github.com/DrozmotiX/ioBroker.bambulab/issues/321)).
+
 ## Finding the API Token and Serial Number
 
 The location of the API token and serial number depends on your printer model:
@@ -108,6 +114,11 @@ All of this helps me to provide error-free adapters that basically never crash.
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
+* (DutchmanNL) Compact mode disabled: several instances in one process shared the MQTT connection and timers (#321)
+* (ioBroker-Bot) Dependency @iobroker/testing updated to 6.3.4 (#324)
+
 ### 0.5.0 (2026-11-25)
 * (crunchip77) Optional Bambu Cloud MQTT connection: email code login, credentials stored per adapter instance, LAN (printer IP + access code) stays the default. See `docs/CLOUD.md` for limits (#186, #294)
 * (crunchip77) H2D: cloud vs. LAN behaviour tested and documented, new state `info.cloudPrintControlBlocked` when the firmware rejects remote print commands (#294)
