@@ -19,6 +19,7 @@ const bambuCloud = require('./lib/bambu-cloud'); // LAN vs. Cloud MQTT (Fork)
 const { isEncryptedNativeValue } = require('./lib/encrypted_native');
 const { Printer } = require('./lib/printer');
 const BambulabDeviceManagement = require('./lib/deviceManagement');
+const { normalizePrinterModel } = require('./lib/models');
 
 const HMS_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // re-download HMS translations at most once per day
 
@@ -185,7 +186,7 @@ class Bambulab extends utils.Adapter {
                 name: '',
                 host: String(this.config.host || '').trim(),
                 Password: this.config.Password || '',
-                printerModel: this.config.printerModel || '',
+                printerModel: normalizePrinterModel(this.config.printerModel).model,
                 connectionMode: this.config.connectionMode || 'lan',
             });
         } catch (e) {
@@ -219,6 +220,7 @@ class Bambulab extends utils.Adapter {
             if (!native.serial) {
                 continue; // not a printer added by the adapter
             }
+            await this.migratePrinterModel(device);
             let password = '';
             try {
                 password = native.accessCode ? this.decrypt(native.accessCode) : '';
@@ -236,13 +238,36 @@ class Bambulab extends utils.Adapter {
                 name: legacySerial,
                 host: this.config.host,
                 Password: this.config.Password,
-                printerModel: this.config.printerModel,
+                printerModel: normalizePrinterModel(this.config.printerModel).model,
                 connectionMode: this.config.connectionMode || 'lan',
                 requestInterval: this.config.requestInterval,
                 messageBuffer: this.config.messageBuffer,
             });
         }
         return configs;
+    }
+
+    /**
+     * Old short model values ("X1", "P1") matched no option of the settings and switched off
+     * data polling: store the current value in the device object, warn about unknown values (#299).
+     *
+     * @param {ioBroker.Object} device - device object <serial>, native is updated in place
+     */
+    async migratePrinterModel(device) {
+        const native = device.native;
+        const { model, changed, known } = normalizePrinterModel(native.printerModel);
+        if (changed) {
+            this.log.info(`Printer ${native.serial}: model "${native.printerModel}" migrated to "${model}"`);
+            native.printerModel = model;
+            await this.extendObjectAsync(device._id.substring(this.namespace.length + 1), {
+                native: { printerModel: model },
+            }).catch(e => this.log.warn(`Printer ${native.serial}: model not saved: ${e.message || e}`));
+        } else if (!known) {
+            this.log.warn(
+                `Printer ${native.serial}: ${model ? `unknown model "${model}"` : 'no model selected'}. ` +
+                    'Data is requested in the set interval, please select the model in the tab "Printers".',
+            );
+        }
     }
 
     /**

@@ -68,6 +68,16 @@ If you like my work, please consider a personal donation
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: reports without `stg_cur` (A1, P1, H2D send only changes) no longer reset the printer state and `finishTime`, so the G-code block stays active during the whole print (#301)
+* (DutchmanNL) Fixed: `mc_remaining_time` above 60 hours, the value is minutes and hours are no longer cut off (#309)
+* (DutchmanNL) Fixed: `doorOpen` reads the door bit (X1 `home_flag`, H2 `stat`) instead of two fixed values; P1 and A1 have no door sensor (#307)
+* (DutchmanNL) Fixed: A1 and printers without or with an unknown model are polled in the set interval, old model values `X1`/`P1` are migrated, unknown values are logged (#299)
+* (DutchmanNL) New: warning with checklist when the printer sends no data after connecting, own error for a rejected access code, the printer then counts as not connected (#298)
+* (DutchmanNL) Fixed: a connection closed without error (printer off, WLAN lost) sets the printer offline with one warning (#297)
+* (DutchmanNL) Fixed: `hms.hmsErrorCount` and `hms.hmsErrors` show the active errors, reports without HMS list no longer clear them (#303)
+* (DutchmanNL) Commands: buttons only react to `true`, commands are confirmed with `ack=true`, warning when the printer is not connected (#305)
+* (DutchmanNL) Fans: values limited to 0–100 % and rounded to 10 % steps, invalid values rejected; reported fan steps (0–15) converted correctly, 60 % is no longer shown as 70 % (#304)
+* (DutchmanNL) Custom G-code: every line is checked, `G2`, `G3` and `G92` are blocked during a print as well; invalid temperature values are rejected (#311)
 -->
 ### __WORK IN PROGRESS__
 * (DutchmanNL) Fixed: a truncated or invalid MQTT message no longer causes an unhandled error, it is logged and skipped (#306)
