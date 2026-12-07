@@ -149,13 +149,17 @@
     ],
     "globalDependencies": [
       {
-        "admin": ">=7.6.20"
+        "admin": ">=7.8.20"
       }
     ],
     "tier": 3,
     "licenseInformation": {
       "license": "MIT",
       "type": "free"
+    },
+    "messagebox": true,
+    "supportedMessages": {
+      "deviceManager": true
     }
   },
   "protectedNative": [
@@ -170,11 +174,7 @@
     "cloudAccessToken"
   ],
   "native": {
-    "connectionMode": "lan",
-    "host": "192.168.1.100",
     "port": 8883,
-    "serial": "",
-    "Password": "",
     "cloudRegion": "global",
     "cloudLoginMethod": "emailCode",
     "cloudEmail": "",
@@ -183,7 +183,6 @@
     "cloudAccessToken": "",
     "cloudMqttUsername": "",
     "cloudUserId": "",
-    "printerModel": "X1",
     "requestInterval": 5,
     "messageBuffer": 5
   },
@@ -233,32 +232,6 @@
         "read": true,
         "write": false,
         "def": 0
-      },
-      "native": {}
-    },
-    {
-      "_id": "info.cloudPrintControlBlocked",
-      "type": "state",
-      "common": {
-        "role": "indicator.warning",
-        "name": "Cloud: Drucker lehnt print-Befehle ab (Lüfter/G-Code/Pause/…)",
-        "type": "boolean",
-        "read": true,
-        "write": false,
-        "def": false
-      },
-      "native": {}
-    },
-    {
-      "_id": "info.mqttPrintFun",
-      "type": "state",
-      "common": {
-        "role": "text",
-        "name": "MQTT print.fun (Hex, Firmware-Flags)",
-        "type": "string",
-        "read": true,
-        "write": false,
-        "def": ""
       },
       "native": {}
     },

@@ -18,6 +18,7 @@ const stateAttr = require(`${__dirname}/lib/state_attr.js`); // Load attribute l
 const bambuCloud = require('./lib/bambu-cloud'); // LAN vs. Cloud MQTT (Fork)
 const { isEncryptedNativeValue } = require('./lib/encrypted_native');
 const { Printer } = require('./lib/printer');
+const BambulabDeviceManagement = require('./lib/deviceManagement');
 
 const HMS_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // re-download HMS translations at most once per day
 
@@ -106,43 +107,27 @@ class Bambulab extends utils.Adapter {
         // 0.4.x stored the serial number encrypted; since 0.5.0 it is plain text (#320)
         await this.migrateEncryptedSerial();
 
+        // Up to 0.5.x the printer was configured in the instance settings: move it to a device object (#56)
+        if (await this.migrateInstanceSettingsToDevice()) {
+            // the instance settings changed, js-controller restarts the instance
+            return;
+        }
+
         // Reset the connection indicator during startup
         await this.setState('info.connection', false, true);
-        await this.setObjectNotExistsAsync('info.cloudPrintControlBlocked', {
-            type: 'state',
-            common: {
-                name: 'Cloud: Drucker lehnt print-Befehle ab (Lüfter/G-Code)',
-                type: 'boolean',
-                role: 'indicator.warning',
-                read: true,
-                write: false,
-                def: false,
-            },
-            native: {},
-        });
-        await this.setObjectNotExistsAsync('info.mqttPrintFun', {
-            type: 'state',
-            common: {
-                name: 'MQTT print.fun (Hex, Firmware-Flags)',
-                type: 'string',
-                role: 'text',
-                read: true,
-                write: false,
-                def: '',
-            },
-            native: {},
-        });
+
+        // Device manager: add, edit and delete printers (admin tab "Printers")
+        this.deviceManagement = new BambulabDeviceManagement(this);
 
         // Download / Update HMS error Codes
         await this.loadHMSErrorCodeTranslations();
 
-        if ((this.config.connectionMode || 'lan') === 'cloud' && !(this.config.serial || '').trim()) {
-            this.log.error(
-                'Cloud: Seriennummer (serial) fehlt in der Instanz-Config – bitte im Admin eintragen und speichern, sonst kein MQTT und kein Token-Speichern.',
-            );
+        this.printerConfigs = await this.getPrinterConfigs();
+        if (!this.printerConfigs.length) {
+            this.log.warn('No printer configured yet. Add your printer in the instance settings, tab "Printers".');
         }
 
-        if ((this.config.connectionMode || 'lan') === 'cloud') {
+        if (this.usesCloud()) {
             await this.setObjectNotExistsAsync('control.cloudRequestEmailCode', {
                 type: 'state',
                 common: {
@@ -165,34 +150,199 @@ class Bambulab extends utils.Adapter {
         this.warnCloudTokenExpiry();
 
         // Create and connect the printers of this instance
-        for (const printerConfig of this.getPrinterConfigs()) {
-            const printer = new Printer(this, printerConfig);
-            this.printers.set(printer.serial, printer);
-            printer.start();
+        for (const printerConfig of this.printerConfigs) {
+            await this.startPrinter(printerConfig);
         }
+        this.updateConnectionState();
     }
 
     /**
-     * Connection settings of all printers of this instance.
+     * True if at least one printer of this instance connects through the Bambu cloud.
      *
-     * Up to now an instance handles exactly one printer, configured in the instance settings.
-     * Several printers per instance (device objects, #56) will be read here as well.
-     *
-     * @returns {Record<string, any>[]} printer settings (PrinterConfig, see lib/printer.js)
+     * @returns {boolean} cloud account settings are needed
      */
-    getPrinterConfigs() {
-        const c = this.config;
-        return [
-            {
-                serial: String(c.serial || '').trim(),
-                host: c.host,
-                Password: c.Password,
-                printerModel: c.printerModel,
-                connectionMode: c.connectionMode || 'lan',
-                requestInterval: c.requestInterval,
-                messageBuffer: c.messageBuffer,
+    usesCloud() {
+        return (this.printerConfigs || []).some(c => c.connectionMode === 'cloud');
+    }
+
+    /**
+     * Moves the printer of the instance settings (up to 0.5.x) to a device object (#56).
+     *
+     * The device object `<serial>` already exists in most installations (it holds all states),
+     * it only gets the connection settings in `native`. State IDs do not change. Afterwards the
+     * printer fields of the instance settings are emptied, which restarts the instance once.
+     *
+     * @returns {Promise<boolean>} true if the instance settings were changed (restart follows)
+     */
+    async migrateInstanceSettingsToDevice() {
+        const serial = String(this.config.serial || '').trim();
+        if (!serial || isEncryptedNativeValue(serial)) {
+            return false;
+        }
+        try {
+            await this.savePrinterDevice({
+                serial,
+                name: '',
+                host: String(this.config.host || '').trim(),
+                Password: this.config.Password || '',
+                printerModel: this.config.printerModel || '',
+                connectionMode: this.config.connectionMode || 'lan',
+            });
+        } catch (e) {
+            // keep the old settings, the printer keeps running from them (see getPrinterConfigs)
+            this.log.warn(`Could not move the printer ${serial} to a device object: ${e.message || e}`);
+            return false;
+        }
+        // states of 0.5.x that are kept per printer now (<serial>.info.*)
+        for (const id of ['info.cloudPrintControlBlocked', 'info.mqttPrintFun']) {
+            await this.delObjectAsync(id).catch(() => {});
+        }
+        this.log.info(
+            `Printer ${serial} moved from the instance settings to the device list (tab "Printers"), the instance restarts once`,
+        );
+        await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
+            native: { serial: '', host: '', Password: '', printerModel: '' },
+        });
+        return true;
+    }
+
+    /**
+     * Connection settings of all printers of this instance, read from the device objects.
+     *
+     * @returns {Promise<Record<string, any>[]>} printer settings (PrinterConfig, see lib/printer.js)
+     */
+    async getPrinterConfigs() {
+        const configs = [];
+        const devices = await this.getDevicesAsync();
+        for (const device of devices) {
+            const native = device.native || {};
+            if (!native.serial) {
+                continue; // not a printer added by the adapter
+            }
+            let password = '';
+            try {
+                password = native.accessCode ? this.decrypt(native.accessCode) : '';
+            } catch (e) {
+                this.log.warn(`Access code of printer ${native.serial} cannot be decrypted: ${e.message || e}`);
+            }
+            configs.push(this.printerConfigFromDevice(device, password));
+        }
+
+        // Migration failed: keep using the instance settings as before
+        const legacySerial = String(this.config.serial || '').trim();
+        if (legacySerial && !configs.some(c => c.serial === legacySerial)) {
+            configs.push({
+                serial: legacySerial,
+                name: legacySerial,
+                host: this.config.host,
+                Password: this.config.Password,
+                printerModel: this.config.printerModel,
+                connectionMode: this.config.connectionMode || 'lan',
+                requestInterval: this.config.requestInterval,
+                messageBuffer: this.config.messageBuffer,
+            });
+        }
+        return configs;
+    }
+
+    /**
+     * Printer settings from a device object.
+     *
+     * @param {ioBroker.Object} device - device object <serial>
+     * @param {string} password - decrypted access code
+     * @returns {Record<string, any>} printer settings (PrinterConfig)
+     */
+    printerConfigFromDevice(device, password) {
+        const native = device.native || {};
+        const name = typeof device.common.name === 'object' ? device.common.name.en : device.common.name;
+        return {
+            serial: String(native.serial).trim(),
+            name: name || native.serial,
+            host: native.host || '',
+            Password: password,
+            printerModel: native.printerModel || '',
+            connectionMode: native.connectionMode || 'lan',
+            requestInterval: this.config.requestInterval,
+            messageBuffer: this.config.messageBuffer,
+        };
+    }
+
+    /**
+     * Create or update the device object of a printer. The access code is stored encrypted.
+     *
+     * @param {Record<string, any>} settings - serial, name, host, Password, printerModel, connectionMode
+     */
+    async savePrinterDevice(settings) {
+        const serial = String(settings.serial).trim();
+        const common = {
+            statusStates: { onlineId: `${this.namespace}.${serial}.info.online` },
+        };
+        const existing = await this.getObjectAsync(serial);
+        if (settings.name || !existing || !existing.common || !existing.common.name) {
+            common.name = settings.name || `Bambu Lab ${settings.printerModel || ''} ${serial}`.replace(/\s+/g, ' ');
+        }
+        await this.extendObjectAsync(serial, {
+            type: 'device',
+            common,
+            native: {
+                serial,
+                host: String(settings.host || '').trim(),
+                accessCode: settings.Password ? this.encrypt(String(settings.Password)) : '',
+                printerModel: settings.printerModel || '',
+                connectionMode: settings.connectionMode || 'lan',
             },
-        ];
+        });
+    }
+
+    /**
+     * Create, register and connect a printer.
+     *
+     * @param {Record<string, any>} printerConfig - printer settings (PrinterConfig)
+     */
+    async startPrinter(printerConfig) {
+        const printer = new Printer(this, printerConfig);
+        this.printers.set(printer.serial, printer);
+        await printer.createInfoStates();
+        printer.start();
+    }
+
+    /**
+     * Add a printer or change its settings, then (re)connect it. Called by the device manager.
+     *
+     * @param {Record<string, any>} settings - serial, name, host, Password, printerModel, connectionMode
+     */
+    async addOrUpdatePrinter(settings) {
+        const serial = String(settings.serial || '').trim();
+        await this.savePrinterDevice({ ...settings, serial });
+        const device = await this.getObjectAsync(serial);
+        const config = this.printerConfigFromDevice(device, settings.Password || '');
+        const running = this.printers.get(serial);
+        if (running) {
+            running.stop();
+            this.printers.delete(serial);
+        }
+        this.printerConfigs = [...(this.printerConfigs || []).filter(c => c.serial !== serial), config];
+        if (config.connectionMode === 'cloud') {
+            this.log.info('Cloud printers need the Bambu account in the instance settings (tab "Bambu Cloud")');
+        }
+        await this.startPrinter(config);
+        this.updateConnectionState();
+    }
+
+    /**
+     * Disconnect a printer and delete its device object with all states. Called by the device manager.
+     *
+     * @param {string} serial - serial number of the printer
+     */
+    async removePrinter(serial) {
+        const printer = this.printers.get(serial);
+        if (printer) {
+            printer.stop();
+            this.printers.delete(serial);
+        }
+        this.printerConfigs = (this.printerConfigs || []).filter(c => c.serial !== serial);
+        await this.delObjectAsync(serial, { recursive: true });
+        this.updateConnectionState();
     }
 
     /**
@@ -202,6 +352,9 @@ class Bambulab extends utils.Adapter {
         const printers = [...this.printers.values()];
         const connected = printers.length > 0 && printers.every(p => p.connection.connected);
         this.setStateChanged('info.connection', connected, true);
+        if (this.deviceManagement) {
+            this.deviceManagement.refreshDeviceList();
+        }
     }
 
     /**
@@ -243,21 +396,15 @@ class Bambulab extends utils.Adapter {
     /**
      * Native-Felder der eigenen Instanz patchen (system.adapter.bambulab.0).
      *
-     * WICHTIG: getForeignObjectAsync().native enthält oft KEINE protected/encrypted Felder
-     * (serial, cloudAccessToken, …). Nur this.config als Basis nutzen – sonst gehen sie verloren
-     * → NO_ADAPTER_CONFIG_FOUND.
+     * Only the patched keys are written: extendForeignObject merges them into the stored
+     * native, all other (protected/encrypted) settings stay untouched. Since the printers
+     * are device objects (#56) the instance settings no longer hold a serial number.
      *
-     * @param patch
+     * @param {Record<string, any>} patch - native keys to change
      */
     async mergeCloudNativePatch(patch) {
         const id = `system.adapter.${this.namespace}`;
-        if (!(this.config.serial || '').trim()) {
-            throw new Error(
-                'Seriennummer fehlt in der laufenden Config – Native wird nicht überschrieben. Bitte im Admin unter „Serial“ eintragen.',
-            );
-        }
-        const native = { ...this.config, ...patch };
-        await this.extendForeignObjectAsync(id, { native });
+        await this.extendForeignObjectAsync(id, { native: patch });
         Object.assign(this.config, patch);
     }
 
@@ -304,7 +451,7 @@ class Bambulab extends utils.Adapter {
      * JWT + MQTT-User aus Instanz-Datei laden (hat Vorrang vor Native cloudAccessToken).
      */
     async loadCloudCredentialsFromFile() {
-        if ((this.config.connectionMode || 'lan') !== 'cloud') {
+        if (!this.usesCloud()) {
             return;
         }
         try {
@@ -436,7 +583,7 @@ class Bambulab extends utils.Adapter {
 
     /** Cooldown umgehen, alten Code verwerfen, Bambu sendemail/code direkt aufrufen. */
     async forceCloudEmailCodeRequest() {
-        if ((this.config.connectionMode || 'lan') !== 'cloud') {
+        if (!this.usesCloud()) {
             return;
         }
         const email = (this.config.cloudEmail || '').trim();
@@ -487,7 +634,7 @@ class Bambulab extends utils.Adapter {
 
     /** Vor Ablauf des Cloud-JWT warnen (kein Auto-Refresh – Nutzer meldet sich neu an). */
     warnCloudTokenExpiry() {
-        if ((this.config.connectionMode || 'lan') !== 'cloud') {
+        if (!this.usesCloud()) {
             return;
         }
         const token = (this.config.cloudAccessToken || '').trim();

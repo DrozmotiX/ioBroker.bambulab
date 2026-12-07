@@ -16,5 +16,11 @@
     "Seconds between data polling": "数据轮询之间的秒数",
     "Serial number of device": "设备序列号",
     "Upload g-code file": "上传G代码文件",
-    "X1-Series": "X1系列"
+    "X1-Series": "X1系列",
+    "Printers": "打印机",
+    "Settings": "设置",
+    "Bambu Cloud": "Bambu 云",
+    "Bambu Cloud account": "Bambu 云账户",
+    "Only needed for printers with connection mode Cloud. All cloud printers of this instance use this account.": "仅连接方式为云的打印机需要。此实例的所有云打印机都使用此账户。",
+    "Only used for P1 and H2 series, all printers of this instance": "仅用于 P1 和 H2 系列，适用于此实例的所有打印机"
 }

@@ -1,5 +1,6 @@
 const { expect } = require('chai');
 const { Printer, mergeReport } = require('../lib/printer');
+const BambulabDeviceManagement = require('../lib/deviceManagement');
 
 /**
  * Minimal stand-in for the adapter instance: records state writes and timers,
@@ -87,7 +88,7 @@ describe('Printer (one instance, several printers)', () => {
     it('stop() clears timers and closes the client', () => {
         const a = new Printer(fakeAdapter(), { serial: 'SERIAL_A' });
         let ended = false;
-        a.client = { end: () => (ended = true) };
+        a.client = { end: () => (ended = true), removeAllListeners() {}, on() {} };
         a.timeouts.watchdog = {};
         a.timeouts.dataPolling = {};
         a.stop();
@@ -102,5 +103,35 @@ describe('mergeReport', () => {
         const target = { print: { mc_percent: 10, layer_num: 3, hms: [{ code: 1 }, { code: 2 }] } };
         mergeReport(target, { print: { mc_percent: 12, hms: [] } });
         expect(target.print).to.deep.equal({ mc_percent: 12, layer_num: 3, hms: [] });
+    });
+});
+
+describe('Device manager form', () => {
+    const normalize = form => BambulabDeviceManagement.prototype.normalizeForm.call({}, form);
+
+    it('trims the input and stores the access code as Password', () => {
+        expect(
+            normalize({
+                serial: ' 01p00a123456789 ',
+                name: ' Werkstatt ',
+                connectionMode: 'lan',
+                host: ' 192.168.1.20 ',
+                accessCode: ' 12345678 ',
+                printerModel: 'P1-Series',
+            }),
+        ).to.deep.equal({
+            serial: '01P00A123456789',
+            name: 'Werkstatt',
+            connectionMode: 'lan',
+            host: '192.168.1.20',
+            Password: '12345678',
+            printerModel: 'P1-Series',
+        });
+    });
+
+    it('falls back to LAN and drops unknown models', () => {
+        const settings = normalize({ serial: 'X', connectionMode: 'foo', printerModel: 'Z9' });
+        expect(settings.connectionMode).to.equal('lan');
+        expect(settings.printerModel).to.equal('');
     });
 });
