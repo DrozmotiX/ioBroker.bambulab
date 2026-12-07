@@ -11,75 +11,31 @@
 
 **Tests:** ![Test and Release](https://github.com/DrozmotiX/ioBroker.bambulab/workflows/Test%20and%20Release/badge.svg)
 
-## Bambulab 3D-Printing adapter for ioBroker
+## Bambu Lab 3D printers in ioBroker
 
-## Getting started
+Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network or through the Bambu Cloud. Follow every print live, react to errors and control the printer from scripts, Blockly or your visualisation.
 
-With credits to [kmxak](https://forum.iobroker.net/user/kmxak), [djalexz](https://forum.iobroker.net/user/djalexz), all other involved and inspired by [this forum thread](https://forum.iobroker.net/topic/61585/bambu-lab-3d-drucker-mqtt-integration)
-this adapter integrates Bambulab 3D-Printers into ioBroker.
+> 📖 **[Documentation](docs/README.md)** – setup, commands, Bambu Cloud and upgrade notes in detail. This page gives the overview.
 
-One instance handles any number of printers. Add them in the instance settings, tab **Printers** (ioBroker device manager): **Add printer**, then enter
+## Features
 
-- **serial number** (all states of the printer are created below `bambulab.0.<serial number>`),
-- **name** (optional),
-- **printer model**,
-- **connection mode** LAN or Cloud,
-- for LAN the printer **IP address** and **access code**.
+- 🖨️ **Several printers in one instance**, added and managed in the ioBroker device manager
+- 🏠 **Local LAN connection** by default: no cloud needed, full control, data stays in your network
+- ☁️ **Optional Bambu Cloud** connection with email code login, when the printer is not reachable locally
+- 📊 **Live print status**: progress, layer, remaining and finish time, stage, temperatures, fans, speed
+- 🧵 **AMS support**: filament type, colour and remaining amount per slot, humidity and drying
+- ⚠️ **HMS error messages** with descriptions in your language and a link to the Bambu wiki
+- 🎛️ **Control**: pause, resume, stop, lights, fans, temperatures, speed level and custom G-code, with a safety lock for movement commands while printing
+- ⚡ **Light on resources**: merged reports, shared translation cache, quiet logs
 
-Each printer card shows whether it is connected (`<serial number>.info.online`). The gear icon changes the settings (leave the access code empty to keep it), the trash icon deletes the printer with all its states. `info.connection` of the instance is `true` while all printers are connected.
+## Quick start
 
-The tab **Settings** holds the polling interval and the message buffer, which apply to all printers. The tab **Bambu Cloud** holds the Bambu account, which is only needed for printers with connection mode Cloud.
+1. Install the adapter and open the instance settings.
+2. Find the **IP address**, **access code** and **serial number** on the printer display under **Settings → Network** ([where exactly](docs/setup.md#finding-the-access-code-and-serial-number)).
+3. Tab **Printers** → **Add printer**: enter serial number, model, connection mode LAN, IP address and access code.
+4. Save. The printer card turns online and the states appear below `bambulab.0.<serial number>`.
 
-### LAN (default)
-
-Provide printer **IP address**, **LAN access code**, **serial number** and **model**.  
-Required for **full control** (fans, temperatures, G-code). On **H2D**, enable **developer mode (3D print)** on the printer when using third-party control over LAN.
-
-Credentials are stored locally and not shared with third parties. The access code is stored encrypted in the device object of the printer.
-
-### Cloud (optional, Bambu account)
-
-Uses the same cloud MQTT broker as the Bambu app / Home Assistant ([issue #186](https://github.com/DrozmotiX/ioBroker.bambulab/issues/186)):
-
-- **Email code login** (Google/OAuth-friendly); token stored under the adapter instance data directory.
-- One Bambu account per instance, used by all printers with connection mode Cloud.
-- **Cloud** = mainly **monitoring** and **limited control** (e.g. chamber LED). On **H2D**, firmware often **rejects** remote `print.*` (fans, pause, G-code); see state `<serial number>.info.cloudPrintControlBlocked`.
-- Details: [`docs/CLOUD.md`](docs/CLOUD.md) (German/English).
-
-### Upgrading from 0.5.x
-
-Up to 0.5.x the printer was configured in the instance settings. On the first start after the update the adapter moves it to the device list (tab **Printers**) and restarts the instance once. All state IDs stay the same, scripts and visualisations keep working.
-
-Two states moved from the instance to the printer: `info.cloudPrintControlBlocked` is now `<serial number>.info.cloudPrintControlBlocked`, `info.mqttPrintFun` is now `<serial number>.info.mqttPrintFun`.
-
-If you ran one instance per printer, you can merge them: add the printers of the other instances in the tab **Printers** of one instance, then delete the other instances. The state IDs of those printers change from `bambulab.<old instance>.<serial number>` to `bambulab.<new instance>.<serial number>`, so update scripts, visualisations and history settings that use them.
-
-### Upgrading from 0.4.x
-
-Version 0.5.0 stored the serial number differently, so printers upgraded from 0.4.x connected but received no data ([#320](https://github.com/DrozmotiX/ioBroker.bambulab/issues/320)). From 0.5.1 the adapter migrates the serial number automatically on the first start and restarts the instance once. If the log shows *"The serial number is stored encrypted and cannot be decrypted"*, add the printer again in the tab **Printers**.
-
-Each instance runs in its own process (compact mode is disabled, [#321](https://github.com/DrozmotiX/ioBroker.bambulab/issues/321)). To save memory, run several printers in one instance instead of one instance per printer.
-
-## Finding the API Token and Serial Number
-
-The location of the API token and serial number depends on your printer model:
-
-### A1/A1 mini Series
-1. Navigate to **Settings** → **Network** on your printer display
-2. Enable **"LAN Mode Only"** (nur Lan-Modus)
-3. Once enabled, IP address, access token, and serial number will be displayed
-
-### P1S Series  
-1. Navigate to **Settings** → **Network** on your printer display
-2. The access token is directly visible in network settings (no LAN mode required)
-3. Serial number can be found in the same menu or in device information
-
-### X1/X1C Series
-1. Navigate to **Settings** → **Network** on your printer display  
-2. The access token is directly visible in network settings
-3. Serial number can be found in the same menu or in device information
-
-**Note:** You must select the printer model correctly when adding the printer. X1, H2C and H3C push messages after the initial request, while P1, P2S, H2D and X2D need to request by interval setting (default every 5 seconds).
+Cloud instead of LAN, instance settings and details: **[Setup](docs/setup.md)**. Coming from an older version: **[Upgrading](docs/upgrade.md)**.
 
 ## Supported models
 | Printer-Model | Model in the device manager | Status                  |
@@ -95,43 +51,18 @@ The location of the API token and serial number depends on your printer model:
 | X1            | X1-Series                   | :white_check_mark:      |
 | X2D           | X2D-Series                  | :white_check_mark: new, feedback welcome |
 
-If you configured a P2S, X2D or H3C as another model so far, edit the printer in the tab **Printers** and select its own model.
+Polling and model selection: [Setup](docs/setup.md#adding-printers).
 
-## Supported commands
-| Command            | X1C                 | X1                  | P1P                      | P1S                      | A1                       |
-|--------------------|---------------------|---------------------|--------------------------|--------------------------|--------------------------|
-| Custom g-code      | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
-| Pause              | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
-| Resume             | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
-| Stop               | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
-| Fan-Aux            | :white_check_mark:  | :white_check_mark:  | :interrobang: if present | :white_check_mark:       | :x: No hardware support  |
-| Fan-Chamber        | :white_check_mark:  | :white_check_mark:  | :interrobang: if present | :white_check_mark:       | :x: No hardware support  |
-| Fan-ToolHead       | :white_check_mark:  | :white_check_mark:  | :interrobang: if present | :white_check_mark:       | :white_check_mark:       |
-| Light-Chamber      | :white_check_mark:  | :white_check_mark:  | :interrobang: if present | :white_check_mark:       | :white_check_mark:       |
-| Light-Logo         | :white_check_mark:  | :white_check_mark:  | :x: No hardware support  | :x: No hardware support  | :x: No hardware support  |
-| Temperature-Bed    | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
-| Temperature-Nozzle | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
-| Speed Level        | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
+Supported commands per model: [Commands](docs/commands.md).
 
-## To-Do
-[ ] Restructure/complete current control states in control folder
-[ ] Optimize state attributes definitions  
+## Credits
+
+With credits to [kmxak](https://forum.iobroker.net/user/kmxak), [djalexz](https://forum.iobroker.net/user/djalexz) and everyone involved in [this forum thread](https://forum.iobroker.net/topic/61585/bambu-lab-3d-drucker-mqtt-integration), which inspired this adapter. Questions and help: same forum thread · Bugs and feature requests: [GitHub issues](https://github.com/DrozmotiX/ioBroker.bambulab/issues)
 
 ## Support me
 If you like my work, please consider a personal donation  
 (this is a personal Donate link for DutchmanNL, no relation to the ioBroker Project !)  
 [![Donate](https://raw.githubusercontent.com/DrozmotiX/ioBroker.sourceanalytix/master/admin/button.png)](http://paypal.me/DutchmanNL)
-
-## What is Sentry.io and what is reported to the servers of that company?
-Sentry.io is a service for developers to get an overview about errors from their applications. And exactly this is implemented in this adapter.
-
-When the adapter crashes or any other Code error happens,
-this error message that also appears in the ioBroker log is submitted to Sentry.
-When you allow iobroker GmbH to collect diagnostic data, then also your installation ID
-(this is just a unique ID **without** any additional infos about you, email, name or such) is included.
-This allows Sentry to group errors and show how many unique users are affected by such an error.
-All of this helps me to provide error-free adapters that basically never crash.
-
 
 ## Changelog
 <!--
@@ -139,6 +70,13 @@ All of this helps me to provide error-free adapters that basically never crash.
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: a truncated or invalid MQTT message no longer causes an unhandled error, it is logged and skipped (#306)
+* (DutchmanNL) README and admin texts consistently say "access code" like the printer display, stale "Access Token" translations removed (#312)
+* (DutchmanNL) README rewritten as a short overview, details moved to the new documentation in `docs/` (setup, commands, upgrading)
+* (DutchmanNL) README: outdated Sentry section removed, the adapter does not use Sentry (#314)
+* (DutchmanNL) German adapter name starts with "Bambulab" for alphabetical sorting (#270)
+* (DutchmanNL) Adapter logo is now a real PNG file (#286)
+* (DutchmanNL) State name of `cur_state_code` corrected (#308)
 * (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
 * (DutchmanNL) Compact mode disabled: several instances in one process shared the MQTT connection and timers (#321)
 * (DutchmanNL) New models P2S, X2D and H3C in the device manager. The P2S connects again: the LAN connection is limited to TLS 1.2, because P2S firmware 01.02 never answers TLS 1.3 (#275, #258, #322)
@@ -149,9 +87,9 @@ All of this helps me to provide error-free adapters that basically never crash.
 * (DutchmanNL) Instance settings split into the tabs Printers, Settings and Bambu Cloud, the unused field "Upload g-code file" was removed (#313). Requires admin 7.8.20 or newer
 * (DutchmanNL) Internal: connection, timers and report processing moved into one object per printer (`lib/printer.js`), first step towards several printers in one instance (#56). No change in states or settings
 * (ioBroker-Bot) Dependency @iobroker/testing updated to 6.3.4 (#324)
-* (Mopemaster) Reconnect reliably after a lost connection: no crash when a command is sent without connection, connection watchdog, reconnectPeriod 30 s instead of 30 ms (#320)
-* (Mopemaster) Message buffer merges buffered reports instead of dropping them, so delta values (progress, layer, status) stay current; status changes are processed immediately (#320)
-* (Mopemaster) HMS translations cached once per system instead of a 400 KB state per instance, English fallback for untranslated codes, phantom code HMS_1000_0010_0000 removed
+* (Mopemaster) Reconnect reliably after a lost connection: no crash when a command is sent without connection, connection watchdog, reconnectPeriod 30 s instead of 30 ms, correct timer cleanup on unload (#297, #310)
+* (Mopemaster) Message buffer merges buffered reports instead of dropping them, so delta values (progress, layer, status) stay current; status changes are processed immediately (#300)
+* (Mopemaster) HMS translations cached once per system instead of a 400 KB state per instance, English fallback for untranslated codes, phantom code HMS_1000_0010_0000 removed (#303)
 * (Mopemaster) Less log spam and CPU: no LED/print warnings for commands of other clients, no debug strings built when debug logging is off
 
 ### 0.5.0 (2026-11-25)
@@ -179,25 +117,7 @@ All of this helps me to provide error-free adapters that basically never crash.
 * (DutchmanNL & Copilot) Add missing state attribute definitions for HD2 printer during printing (height, platform, tool, mapping). Fixes #194
 * (DutchmanNL & Copilot) Fix repository checker issues: update devDependencies to latest versions and correct news entries
 
-### 0.4.1 (2025-09-13)
-* (DutchmanNL & Copilot) Fix HMS error code translations timeout error handling (#183)
-* (DutchmanNL & Copilot) Block dangerous G-code commands during printing for safety (#185)
-* (DutchmanNL & Copilot) Fix P1S fan speed display issues - double conversion and incorrect mapping (#184)
-* (DutchmanNL & Copilot) Add comprehensive API token location documentation for all Bambulab printer models (#182)
-
-### 0.4.0 (2025-09-13)
-* (DutchmanNL) Add missing state definitions to resolve adapter warnings (#181)
-* (DutchmanNL) Empty finishTime and avoid time calculation when not printing (#179)
-* (DutchmanNL) Fix MQTT reconnection to prevent maximum call stack size exceeded error (#177)
-
-### 0.3.5 (2025-09-13)
-* (DutchmanNL & Copilot) Fix several type mismatches #143 #139 #130
-* (DutchmanNL) Updated missing definitions for full MQTT API incl H2D
-* (DutchmanNL & Copilot) Fix repository checker issues and improve admin UI compatibility
-
-Older changes can be found at [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
-
-[Older changelogs can be found there](CHANGELOG_OLD.md)
+Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ## License
 MIT License

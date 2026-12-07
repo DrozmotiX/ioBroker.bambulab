@@ -1,4 +1,24 @@
 # Older changes
+## 0.4.1 (2025-09-13)
+* (DutchmanNL & Copilot) Fix HMS error code translations timeout error handling (#183)
+* (DutchmanNL & Copilot) Block dangerous G-code commands during printing for safety (#185)
+* (DutchmanNL & Copilot) Fix P1S fan speed display issues - double conversion and incorrect mapping (#184)
+* (DutchmanNL & Copilot) Add comprehensive API token location documentation for all Bambulab printer models (#182)
+
+## 0.4.0 (2025-09-13)
+* (DutchmanNL) Add missing state definitions to resolve adapter warnings (#181)
+* (DutchmanNL) Empty finishTime and avoid time calculation when not printing (#179)
+* (DutchmanNL) Fix MQTT reconnection to prevent maximum call stack size exceeded error (#177)
+
+## 0.3.5 (2025-09-13)
+* (DutchmanNL & Copilot) Fix several type mismatches #143 #139 #130
+* (DutchmanNL) Updated missing definitions for full MQTT API incl H2D
+* (DutchmanNL & Copilot) Fix repository checker issues and improve admin UI compatibility
+
+Older changes can be found at [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
+
+[Older changelogs can be found there](CHANGELOG_OLD.md)
+
 ## 0.3.4 (2024-10-28) - Door Indicator Fixes #115
 * (DutchmanNL) Added doorOpen indicator, Fixes [#115](https://github.com/DrozmotiX/ioBroker.bambulab/issues/115)
 
