@@ -29,12 +29,50 @@ const clientConnection = {
     connectError: false,
     initiated: false,
     reconnectMessageShown: false, // Track if we've shown the reconnection message
-    messageBuffer: false, // Track if message buffer is active
     /** Cloud: kein erneuter Login/Mail bis Nutzer Code oder Token in der Config hat */
     cloudAuthHold: false,
 };
+
+/**
+ * Keys whose value always replaces the buffered value instead of being merged.
+ * hms is sent as a complete list – merging old and new entries would keep resolved errors.
+ */
+const REPLACE_ON_MERGE = new Set(['hms']);
+
+/**
+ * Deep-merge a newer MQTT report into a buffered one (in place).
+ * Objects and arrays are merged key by key (arrays by index), so partial delta reports
+ * (P1/A1/H2 send only changed fields) are not lost while the message buffer is active.
+ * The result equals processing all buffered reports one after another.
+ *
+ * @param {Record<string, any>} target - buffered (older) report, modified in place
+ * @param {Record<string, any>} src - newer report
+ * @returns {Record<string, any>} target
+ */
+function mergeReport(target, src) {
+    for (const key of Object.keys(src)) {
+        const s = src[key];
+        const t = target[key];
+        if (
+            !REPLACE_ON_MERGE.has(key) &&
+            s !== null &&
+            t !== null &&
+            typeof s === 'object' &&
+            typeof t === 'object' &&
+            Array.isArray(s) === Array.isArray(t)
+        ) {
+            mergeReport(t, s);
+        } else {
+            target[key] = s;
+        }
+    }
+    return target;
+}
+
+const HMS_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // re-download HMS translations at most once per day
 const timeouts = {}; // Object array containing all running timers
-const errorCodesHMS = {}; // Object array of translated error codes
+const errorCodesHMS = {}; // Object array of translated error codes (system language)
+const errorCodesHMSEn = {}; // English texts as fallback for codes Bambu did not translate
 let language = 'en'; // System language to handle error code translations, default EN
 
 // Array of G-code commands that should be blocked during printing for safety
@@ -191,6 +229,39 @@ class Bambulab extends utils.Adapter {
             clientConnection.initiated = false;
             clientConnection.connectError = true;
         });
+
+        // Watchdog: rebuild the connection if it is lost and no reconnect succeeds
+        timeouts['watchdog'] = this.setInterval(() => this.connectionWatchdog(), 60000);
+    }
+
+    /**
+     * Rebuilds the MQTT connection when the printer has been disconnected for more than 3 minutes.
+     * Covers cases where the regular reconnect is not scheduled (e.g. connection closed without
+     * an 'error' event) or a stale connection attempt blocks it.
+     */
+    connectionWatchdog() {
+        if (clientConnection.connected) {
+            this.disconnectedSince = null;
+            return;
+        }
+        if (clientConnection.cloudAuthHold) {
+            return;
+        }
+        const now = Date.now();
+        if (!this.disconnectedSince) {
+            this.disconnectedSince = now;
+            return;
+        }
+        if (now - this.disconnectedSince < 3 * 60000) {
+            return;
+        }
+        this.disconnectedSince = now;
+        this.log.debug('Watchdog: no connection for more than 3 minutes, rebuilding MQTT connection');
+        clientConnection.initiated = false;
+        this.mqttMessageHandle().catch(err => {
+            this.log.debug(`Watchdog reconnect failed: ${err.message || err}`);
+            clientConnection.initiated = false;
+        });
     }
 
     /**
@@ -269,7 +340,8 @@ class Bambulab extends utils.Adapter {
             // Properly close existing client if present
             if (client) {
                 client.removeAllListeners();
-                client.end();
+                client.on('error', () => {}); // late socket errors of the old client must not crash
+                client.end(true); // force: destroy the socket, the printer only accepts few MQTT connections
                 client = null;
             }
 
@@ -370,13 +442,19 @@ class Bambulab extends utils.Adapter {
                 this.logMqttControlReport(message);
                 if (message && message.print && message && message.print.result) {
                     // Handle values for printer statistics
-                    this.log.debug(`Printer message result ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Printer message result ${JSON.stringify(message)}`);
+                    }
                     // @ts-expect-error if system does not exist function will return false and skip
                 } else if (message && message.print) {
-                    this.log.debug(`Printer Message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Printer Message ${JSON.stringify(message)}`);
+                    }
                     this.messageHandler(message);
                 } else if (printerInfo && printerInfo.command === 'get_version') {
-                    this.log.debug(`Printer version message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Printer version message ${JSON.stringify(message)}`);
+                    }
                     await jsonExplorer.traverseJson(printerInfo, `${this.config.serial}.firmware`, false, false, 0);
                     // @ts-expect-error if command does not exist function will return false and skip
                 } else if (message && message.command) {
@@ -384,20 +462,24 @@ class Bambulab extends utils.Adapter {
                     // @ts-expect-error if system does not exist function will return false and skip
                 } else if (message && message.system) {
                     // Handle values for system messages, used to acknowledge messages
-                    this.log.debug(`System Message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`System Message ${JSON.stringify(message)}`);
+                    }
                 } else if (message && message['t_utc']) {
                     // Handle values for system messages, used to acknowledge messages
                     // this.log.info(`System Message ${JSON.stringify(message)}`);
                     // TimeStamp Message, ignore
                 } else {
-                    this.log.debug(`Unknown Message ${JSON.stringify(message)}`);
+                    if (this.debugEnabled()) {
+                        this.log.debug(`Unknown Message ${JSON.stringify(message)}`);
+                    }
                 }
                 clientConnection.connected = true;
                 clientConnection.connectError = false;
             });
 
             client.on('end', () => {
-                if (clientConnection.connected) {
+                if (clientConnection.connected && !this.unloading) {
                     this.log.warn(
                         `Printer connection lost - this could be due to printer being powered off or network issues`,
                     );
@@ -409,16 +491,15 @@ class Bambulab extends utils.Adapter {
             });
 
             client.on('error', error => {
-                if (!clientConnection.connectError) {
-                    this.log.error(`Connection issue occurred: ${error} - printer may be powered off or unreachable`);
+                if (!clientConnection.connectError && !this.unloading) {
+                    // switched off printers are normal (e.g. power plug automation) – warning, not error
+                    this.log.warn(`Connection issue occurred: ${error} - printer may be powered off or unreachable`);
                 }
-                // Close MQTT connection
-                client.end();
-                if (clientConnection.connected) {
-                    this.log.warn(
-                        `Printer connection lost - this could be due to printer being powered off or network issues`,
-                    );
+                // Close MQTT connection (force: socket is dead after keepalive timeout)
+                if (client) {
+                    client.end(true);
                 }
+                // "Connection issue occurred" above already says it – no second warning for the same event
                 this.setState('info.connection', false, true);
 
                 // Try to reconnect by creating a new client instead of using reconnect()
@@ -731,29 +812,114 @@ class Bambulab extends utils.Adapter {
     }
 
     /**
+     * True if the instance logs at debug/silly level. Used to skip expensive
+     * JSON.stringify() of full reports, which would otherwise run on every message
+     * even though the debug line is discarded.
+     *
+     * @returns {boolean}
+     */
+    debugEnabled() {
+        return this.log.level === 'debug' || this.log.level === 'silly';
+    }
+
+    /**
      * Handle MQTT messages to ioBroker states
      *
      * @param {object} message - MQTT message to process
      */
     async messageHandler(message) {
+        // Message buffer (throttle with merge): the first report is processed immediately,
+        // reports arriving within the next `messageBuffer` seconds are merged and processed
+        // once at the end of the window. Nothing is dropped, so delta reports stay consistent.
+        // Changes of gcode_state / print_error are processed at once (no delay for status/alerts).
+        const bufferSec = Number(this.config.messageBuffer) || 0;
+        if (bufferSec <= 0) {
+            return this.processReport(message);
+        }
+
+        if (!timeouts['messageBuffer'] && !this.pendingReport && !this.reportBusy) {
+            this.startReportWindow(bufferSec);
+            return this.processReport(message);
+        }
+
+        this.pendingReport = this.pendingReport ? mergeReport(this.pendingReport, message) : message;
+
+        const pm = message.print;
+        const urgent =
+            pm &&
+            ((pm.gcode_state !== undefined && pm.gcode_state !== this.lastGcodeState) ||
+                (pm.print_error !== undefined && pm.print_error !== this.lastPrintError));
+        if (urgent) {
+            this.log.debug('Message buffer active, status change processed immediately');
+            this.urgentPending = true;
+            return this.flushPendingReport();
+        }
+        if (!timeouts['messageBuffer']) {
+            this.startReportWindow(bufferSec);
+        }
+        this.log.debug('Message buffer active, report merged');
+    }
+
+    /**
+     * Start the buffer window; at its end buffered reports are processed.
+     *
+     * @param {number} bufferSec - window length in seconds
+     */
+    startReportWindow(bufferSec) {
+        timeouts['messageBuffer'] = this.setTimeout(() => {
+            timeouts['messageBuffer'] = null;
+            if (this.pendingReport) {
+                // keep throttling while reports keep coming
+                this.startReportWindow(bufferSec);
+                this.flushPendingReport();
+            }
+        }, bufferSec * 1000);
+    }
+
+    /** Process the buffered (merged) report, serialized so two runs never overlap. */
+    async flushPendingReport() {
+        if (this.reportBusy) {
+            // a run is active – its end picks up pendingReport
+            return;
+        }
+        while (this.pendingReport) {
+            const report = this.pendingReport;
+            this.pendingReport = null;
+            this.urgentPending = false;
+            await this.processReport(report);
+        }
+    }
+
+    /**
+     * Process one (possibly merged) MQTT report.
+     *
+     * @param {object} message - MQTT message to process
+     */
+    async processReport(message) {
+        this.reportBusy = true;
         try {
-            // Implement message buffer to avoid processing too many messages in a short time
-            if (clientConnection.messageBuffer === false) {
-                try {
-                    this.log.debug(`Message buffer inactive, message processing`);
-                    if (this.config.messageBuffer > 0) {
-                        clientConnection.messageBuffer = true;
-                        timeouts['messageBuffer'] = this.setTimeout(() => {
-                            // Request data for P1p printer series
-                            clientConnection.messageBuffer = false;
-                        }, this.config.messageBuffer * 1000);
-                    }
-                } catch (e) {
-                    this.log.error(`[MQTT Message handler] ${e}`);
+            await this.processReportInner(message);
+        } finally {
+            this.reportBusy = false;
+        }
+        // reports merged while this run was active (status changes never wait for the window)
+        if (this.pendingReport && (this.urgentPending || !timeouts['messageBuffer'])) {
+            await this.flushPendingReport();
+        }
+    }
+
+    /**
+     * @param {object} message - MQTT message to process
+     */
+    async processReportInner(message) {
+        try {
+            if (message.print) {
+                if (message.print.gcode_state !== undefined) {
+                    this.lastGcodeState = message.print.gcode_state;
                 }
-            } else {
-                this.log.debug(`Message buffer active, skipping message processing`);
-                return; // Ignore Message
+                if (message.print.print_error !== undefined) {
+                    this.lastPrintError = message.print.print_error;
+                }
             }
 
             if (message.print) {
@@ -843,7 +1009,10 @@ class Bambulab extends utils.Adapter {
                 const hmsError = [];
                 if (message.print.hms != null) {
                     message.print.hms.hmsErrors = true;
-                    for (const hms_code in message.print.hms) {
+                    // only the list entries – "hmsErrors" set above is a key of the array too and
+                    // produced a phantom code HMS_1000_0010_0000 in every HMS message
+                    const hmsIndexes = Object.keys(message.print.hms).filter(k => /^\d+$/.test(k));
+                    for (const hms_code of hmsIndexes) {
                         const attr = convert.DecimalHexTwosComplement(message.print.hms[hms_code].attr);
                         const code = convert.DecimalHexTwosComplement(message.print.hms[hms_code].code);
 
@@ -851,13 +1020,11 @@ class Bambulab extends utils.Adapter {
                         full_code = full_code.substring(0, full_code.length - 1);
                         const urlEN = `https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/${full_code}`;
 
-                        let errorDesc = 'No description available in your language';
-                        if (
-                            errorCodesHMS[full_code.replaceAll('_', '').toUpperCase()] != null &&
-                            errorCodesHMS[full_code.replaceAll('_', '').toUpperCase()]['desc'] != null
-                        ) {
-                            errorDesc = errorCodesHMS[full_code.replaceAll('_', '').toUpperCase()]['desc'];
-                        }
+                        // system language first, then English, then a generic text
+                        const hmsKey = full_code.replaceAll('_', '').toUpperCase();
+                        const hmsEntry = errorCodesHMS[hmsKey] || errorCodesHMSEn[hmsKey];
+                        const errorDesc =
+                            hmsEntry && hmsEntry.desc ? hmsEntry.desc : 'No description available';
                         const errorMessageArray = { code: `HMS_${full_code}`, 'url-EN': urlEN, description: errorDesc };
                         if (language.toUpperCase() !== 'EN') {
                             errorMessageArray['url-local'] =
@@ -872,7 +1039,8 @@ class Bambulab extends utils.Adapter {
                     };
                 }
 
-                await this.setState(`${this.config.serial}.hms.hmsErrorCode`, {
+                // only write when the list changed (usually "[]" on every report)
+                await this.setStateChangedAsync(`${this.config.serial}.hms.hmsErrorCode`, {
                     val: JSON.stringify(hmsError),
                     ack: true,
                 });
@@ -931,11 +1099,17 @@ class Bambulab extends utils.Adapter {
                 );
                 this._amsTraysClearedThisMessage = [];
             }
-            this.log.debug(`Response of JSONexploer: ${JSON.stringify(returnJONexplorer)}`);
+            if (this.debugEnabled()) {
+                this.log.debug(`Response of JSONexploer: ${JSON.stringify(returnJONexplorer)}`);
+            }
         } catch (e) {
             this.log.error(`[messageHandler] ${e} | ${e.stack}`);
         }
-        clientConnection.initiated = true;
+        // Only while connected: a buffered report can be processed after the connection was lost.
+        // Setting initiated=true then blocks every reconnect ("connection already in progress").
+        if (clientConnection.connected) {
+            clientConnection.initiated = true;
+        }
     }
 
     handleAMSUnits(message) {
@@ -1023,7 +1197,14 @@ class Bambulab extends utils.Adapter {
             const result = sys.result || sys.reason || sys.msg;
             const resultStr = result != null ? String(result).toUpperCase() : '';
             if (result != null && resultStr !== 'SUCCESS') {
-                this.log.warn(`LED ${sys.led_node || '?'}: ${result}`);
+                const sentAt = this.ledCommandSentAt && this.ledCommandSentAt[sys.led_node];
+                const ownCommand = sentAt && Date.now() - sentAt < 30000;
+                if (ownCommand) {
+                    this.log.warn(`LED ${sys.led_node || '?'}: ${result}`);
+                } else {
+                    // answer to a command of another client or a node this printer does not have
+                    this.log.debug(`LED ${sys.led_node || '?'}: ${result} (not sent by ioBroker)`);
+                }
             }
             const workNode = this.workHeadLedNode();
             if (sys.led_node === workNode && this.config.serial) {
@@ -1051,7 +1232,13 @@ class Bambulab extends utils.Adapter {
                     `print.${pr.command}: ${pr.result} – Job-Steuerung über Cloud am H2D oft blockiert (wie Lüfter); LAN-Modus am Drucker + connectionMode=lan.`,
                 );
             } else {
-                this.log.warn(`print.${pr.command || '?'}: ${pr.result}`);
+                const sentAt = this.printCommandSentAt && this.printCommandSentAt[pr.command];
+                if (sentAt && Date.now() - sentAt < 30000) {
+                    this.log.warn(`print.${pr.command || '?'}: ${pr.result}`);
+                } else {
+                    // answer to a command of another client (Bambu Studio, Handy, display)
+                    this.log.debug(`print.${pr.command || '?'}: ${pr.result} (not sent by ioBroker)`);
+                }
             }
             if (pr.command === 'set_fan' || pr.command === 'gcode_line') {
                 this.markCloudPrintControlBlocked();
@@ -1557,11 +1744,33 @@ class Bambulab extends utils.Adapter {
         } else {
             this.log.info(`MQTT → ${brief}`);
         }
-        this.log.debug(`Publish message ${JSON.stringify(msg)}`);
+        if (this.debugEnabled()) {
+            this.log.debug(`Publish message ${JSON.stringify(msg)}`);
+        }
 
         const topic = `device/${this.config.serial}/request`;
         const cmd = msg.print && msg.print.command;
         const qos = cmd === 'pause' || cmd === 'resume' || cmd === 'stop' ? 1 : 0;
+        // client is null/disconnected while the printer is off or the connection was lost.
+        // Publishing then throws "Cannot read properties of null" and terminates the instance.
+        if (!client || !client.connected) {
+            this.log.debug(`MQTT → ${brief} skipped: not connected`);
+            return;
+        }
+        // remember own LED commands: the printer reports ledctrl results of ALL clients
+        // (Bambu Studio, Handy, printer display); only answers to our commands are warnings
+        if (msg.system && msg.system.command === 'ledctrl' && msg.system.led_node) {
+            if (!this.ledCommandSentAt) {
+                this.ledCommandSentAt = {};
+            }
+            this.ledCommandSentAt[msg.system.led_node] = Date.now();
+        }
+        if (msg.print && msg.print.command) {
+            if (!this.printCommandSentAt) {
+                this.printCommandSentAt = {};
+            }
+            this.printCommandSentAt[msg.print.command] = Date.now();
+        }
         client.publish(topic, JSON.stringify(msg), { qos, retain: false }, error => {
             if (error) {
                 console.error(error);
@@ -1710,92 +1919,152 @@ class Bambulab extends utils.Adapter {
         });
     }
 
-    async loadHMSErrorCodeTranslations() {
-        try {
-            this.log.info('Try to get current HMS code translations');
+    /**
+     * Load HMS error code translations for the system language and English.
+     *
+     * Bambu does not translate every code (newer printers like X2D/H3C often only have English
+     * texts). The English list is loaded as fallback so the user gets at least the English text
+     * instead of "No description available".
+     *
+     * The translation JSON (~400 KB per language) is cached once in a shared file in the ioBroker
+     * data directory instead of the state info.hmsErrorCodeTranslations. Before, every instance
+     * stored its own copy in the states DB, which js-controller keeps in RAM and which was
+     * downloaded again on every instance start. The state now holds a short summary only.
+     *
+     * @param {boolean} [force] - download even if the cache is younger than 24 h (button)
+     * @returns {Promise<boolean>} true if translations for the system language are available
+     */
+    async loadHMSErrorCodeTranslations(force = false) {
+        const lang = String(language || 'en').toLowerCase();
+        const ok = await this.loadHMSLanguage(lang, errorCodesHMS, force, true);
+        if (lang !== 'en') {
+            await this.loadHMSLanguage('en', errorCodesHMSEn, force, false);
+        }
+        return ok;
+    }
 
-            // Web request to download latest translations
-            const requestDeviceDataByAPI = async () => {
-                const response = await axios.get(`https://e.bambulab.com/query.php?lang=${language}`, {
-                    timeout: 3000,
-                }); // Timout of 3 seconds for API call
-                this.log.debug(JSON.stringify(`HMS ErrorCode translations : ${response.data}`));
-                return response.data;
-            };
+    /**
+     * Load the HMS translations of one language into a lookup table.
+     *
+     * @param {string} lang - language code as used by the Bambu API (de, en, …)
+     * @param {Record<string, {ecode: string, desc: string}>} target - lookup table to fill
+     * @param {boolean} force - download even if the cache is younger than 24 h
+     * @param {boolean} writeSummary - write the summary to info.hmsErrorCodeTranslations
+     * @returns {Promise<boolean>} true if translations are available
+     */
+    async loadHMSLanguage(lang, target, force, writeSummary) {
+        const cacheDir = path.join(utils.getAbsoluteDefaultDataDir(), 'bambulab');
+        const cacheFile = path.join(cacheDir, `hms-translations-${lang}.json`);
 
-            const loadTranslationsToMemory = async tranJSON => {
-                for (const errorType in tranJSON) {
-                    for (const errorCode in tranJSON[errorType][language]) {
-                        if (
-                            tranJSON[errorType][language][errorCode] != null &&
-                            tranJSON[errorType][language][errorCode].ecode != null
-                        ) {
-                            errorCodesHMS[tranJSON[errorType][language][errorCode].ecode.toUpperCase()] = {
-                                ecode: tranJSON[errorType][language][errorCode].ecode,
-                                desc: tranJSON[errorType][language][errorCode].intro,
-                            };
-                        }
+        const loadTranslationsToMemory = tranJSON => {
+            for (const errorType in tranJSON) {
+                if (!tranJSON[errorType] || typeof tranJSON[errorType] !== 'object') {
+                    continue;
+                }
+                const list = tranJSON[errorType][lang];
+                for (const errorCode in list) {
+                    const entry = list[errorCode];
+                    if (entry != null && entry.ecode != null && entry.intro) {
+                        target[String(entry.ecode).replaceAll('_', '').toUpperCase()] = {
+                            ecode: entry.ecode,
+                            desc: entry.intro,
+                        };
                     }
                 }
-            };
-
-            // Try to download new translation JSON, abort function in case of error
-            const onlineTran = await requestDeviceDataByAPI();
-            if (onlineTran == null || onlineTran.data == null) {
-                this.log.warn(`Cannot download HMS error code translations`);
-                return false;
             }
+        };
 
-            const onlineTranObj = onlineTran.data;
-            onlineTranObj.ver = onlineTran.ver;
-            onlineTranObj.language = language.toUpperCase();
+        const useTranslations = async (tran, source) => {
+            loadTranslationsToMemory(tran);
+            if (writeSummary) {
+                await this.setStateAsync('info.hmsErrorCodeTranslations', {
+                    val: JSON.stringify({
+                        ver: tran.ver,
+                        language: tran.language,
+                        codes: Object.keys(target).length,
+                        fallbackEN: lang !== 'en',
+                        source,
+                    }),
+                    ack: true,
+                });
+            }
+        };
 
-            // get current Translations
-            const currentTran = await this.getStateAsync('info.hmsErrorCodeTranslations');
+        // 1. Shared file cache
+        let cached = null;
+        let cacheAge = Infinity;
+        try {
+            const stat = await fs.stat(cacheFile);
+            cacheAge = Date.now() - stat.mtimeMs;
+            cached = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
+        } catch {
+            cached = null;
+        }
 
-            if (currentTran == null || currentTran.val === '') {
-                this.log.info(`No Local translation available, version ${onlineTran.ver} downloaded`);
-                this.setStateAsync(`info.hmsErrorCodeTranslations`, { val: JSON.stringify(onlineTranObj), ack: true });
-                await loadTranslationsToMemory(onlineTranObj);
-            } else if (typeof currentTran.val === 'string' && currentTran.val !== '') {
-                const currentTranObj = JSON.parse(currentTran.val);
-                // Check if new version is available
-                if (currentTranObj.ver !== onlineTran.ver) {
-                    this.log.info(`Local translation ${currentTranObj.ver} outdated, updating to ${onlineTran.ver}`);
-                    this.setStateAsync(`info.hmsErrorCodeTranslations`, {
-                        val: JSON.stringify(onlineTranObj),
-                        ack: true,
-                    });
-                    await loadTranslationsToMemory(onlineTranObj);
-                } else if (currentTranObj.language.toUpperCase() !== language.toUpperCase()) {
-                    this.log.info(
-                        `Local translation ${currentTranObj.language} incorrect, updating to ${language.toUpperCase()}`,
-                    );
-                    this.setStateAsync(`info.hmsErrorCodeTranslations`, {
-                        val: JSON.stringify(onlineTranObj),
-                        ack: true,
-                    });
-                    loadTranslationsToMemory(onlineTranObj);
-                } else {
-                    this.log.info(`Local translation available, version ${currentTranObj.ver} is up-to-date`);
-                    loadTranslationsToMemory(currentTranObj);
+        // Migration: older versions stored the complete JSON in the state
+        if (!cached && writeSummary) {
+            try {
+                const current = await this.getStateAsync('info.hmsErrorCodeTranslations');
+                if (current && typeof current.val === 'string' && current.val.length > 1000) {
+                    const obj = JSON.parse(current.val);
+                    if (obj && obj.language && String(obj.language).toLowerCase() === lang) {
+                        cached = obj;
+                        cacheAge = Infinity; // refresh from server, but keep as fallback
+                    }
                 }
+            } catch {
+                // ignore invalid old state content
             }
+        }
+
+        if (cached && !force && cacheAge < HMS_CACHE_MAX_AGE_MS) {
+            await useTranslations(cached, 'cache');
+            this.log.info(`HMS code translations ${lang.toUpperCase()} ${cached.ver} loaded from cache`);
+            return true;
+        }
+
+        // 2. Download
+        try {
+            this.log.info(`Try to get current HMS code translations (${lang.toUpperCase()})`);
+            const response = await axios.get(`https://e.bambulab.com/query.php?lang=${lang}`, {
+                timeout: 10000,
+            });
+            const onlineTran = response.data;
+            if (onlineTran == null || onlineTran.data == null) {
+                throw new Error('empty response');
+            }
+            const tran = onlineTran.data;
+            tran.ver = onlineTran.ver;
+            tran.language = lang.toUpperCase();
+
+            await fs.mkdir(cacheDir, { recursive: true });
+            const tmpFile = `${cacheFile}.${process.pid}.tmp`; // several instances may write at once
+            await fs.writeFile(tmpFile, JSON.stringify(tran));
+            await fs.rename(tmpFile, cacheFile);
+
+            await useTranslations(tran, 'download');
+            this.log.info(`HMS code translations ${lang.toUpperCase()} ${tran.ver} downloaded`);
+            return true;
         } catch (e) {
-            if (e.code === 'ECONNABORTED' || e.message.includes('timeout')) {
+            if (e.code === 'ECONNABORTED' || (e.message && e.message.includes('timeout'))) {
                 this.log.warn(
                     `Translation definitions not updated, cannot connect to Bambulab documentation (timeout)`,
                 );
-                this.log.debug(`[loadHMSErrorCodeTranslations] Timeout details: ${e.message}`);
             } else if (e.code === 'ENOTFOUND' || e.code === 'ECONNREFUSED') {
                 this.log.warn(
                     `Translation definitions not updated, cannot connect to Bambulab documentation (network error)`,
                 );
-                this.log.debug(`[loadHMSErrorCodeTranslations] Network error details: ${e.message}`);
             } else {
                 this.log.warn(`Translation definitions not updated, error downloading from Bambulab documentation`);
-                this.log.debug(`[loadHMSErrorCodeTranslations] Error details: ${e.message} | ${e.stack}`);
             }
+            this.log.debug(`[loadHMSLanguage ${lang}] ${e.message} | ${e.stack}`);
+
+            if (cached) {
+                await useTranslations(cached, 'cache (outdated)');
+                this.log.info(`Using cached HMS code translations ${lang.toUpperCase()} ${cached.ver}`);
+                return true;
+            }
+            return false;
         }
     }
 
@@ -1805,6 +2074,7 @@ class Bambulab extends utils.Adapter {
      * @param {() => void} callback - Callback function to signal shutdown completion
      */
     onUnload(callback) {
+        this.unloading = true; // suppress "connection lost" warnings caused by our own shutdown
         try {
             // Close running timers
             if (timeouts[this.config.serial]) {
@@ -1813,12 +2083,17 @@ class Bambulab extends utils.Adapter {
             }
             if (timeouts['dataPolling']) {
                 this.clearTimeout(timeouts['dataPolling']);
-                timeouts[timeouts['dataPolling']] = null;
+                timeouts['dataPolling'] = null;
             }
 
             if (timeouts['messageBuffer']) {
                 this.clearTimeout(timeouts['messageBuffer']);
                 timeouts['messageBuffer'] = null;
+            }
+            this.pendingReport = null;
+            if (timeouts['watchdog']) {
+                this.clearInterval(timeouts['watchdog']);
+                timeouts['watchdog'] = null;
             }
 
             // Close MQTT connection if present
@@ -1950,7 +2225,7 @@ class Bambulab extends utils.Adapter {
                         msg = this.buildPrintJobControlMessage('pause');
                         break;
                     case 'updateHMSErrorCodeTranslation':
-                        await this.loadHMSErrorCodeTranslations();
+                        await this.loadHMSErrorCodeTranslations(true);
                         break;
                     case 'stop':
                         this.log.info('Stop-Button → MQTT print.stop');
