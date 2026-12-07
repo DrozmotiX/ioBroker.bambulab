@@ -22,5 +22,5 @@
     "Bambu Cloud": "Bambu Cloud",
     "Bambu Cloud account": "Обліковий запис Bambu Cloud",
     "Only needed for printers with connection mode Cloud. All cloud printers of this instance use this account.": "Потрібно лише для принтерів із типом підключення «Хмара». Усі хмарні принтери цього екземпляра використовують цей обліковий запис.",
-    "Only used for P1 and H2 series, all printers of this instance": "Лише для серій P1 і H2, для всіх принтерів цього екземпляра"
+    "All models except X1 series (X1 sends data by itself), all printers of this instance": "Усі моделі, крім серії X1 (X1 надсилає дані сама), для всіх принтерів цього екземпляра"
 }

@@ -22,5 +22,5 @@
     "Bambu Cloud": "Bambu 云",
     "Bambu Cloud account": "Bambu 云账户",
     "Only needed for printers with connection mode Cloud. All cloud printers of this instance use this account.": "仅连接方式为云的打印机需要。此实例的所有云打印机都使用此账户。",
-    "Only used for P1 and H2 series, all printers of this instance": "仅用于 P1 和 H2 系列，适用于此实例的所有打印机"
+    "All models except X1 series (X1 sends data by itself), all printers of this instance": "除 X1 系列外的所有型号（X1 会自行发送数据），适用于此实例的所有打印机"
 }

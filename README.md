@@ -79,7 +79,9 @@ The location of the API token and serial number depends on your printer model:
 2. The access token is directly visible in network settings
 3. Serial number can be found in the same menu or in device information
 
-**Note:** You must select the printer model correctly when adding the printer. X1 and H2 series push messages after the initial request, while P1x series needs to request by interval setting (default every 5 seconds).
+**Note:** Select the printer model when adding the printer. X1 series sends full reports by itself; all other models (A1, P1, H2, unknown) only send changes and are asked for a full report in the interval of the tab **Settings** (default every 5 seconds). Short model values of old installations (`X1`, `P1`) are migrated to `X1-Series` / `P1-Series` on start.
+
+If the printer accepts the connection but sends no data within 30 seconds, the log shows a warning with what to check (serial number, IP address, LAN mode / developer mode) and the printer counts as not connected. A rejected access code is logged as an error.
 
 ## Supported models
 | Printer-Model | Status                  |
@@ -107,6 +109,14 @@ The location of the API token and serial number depends on your printer model:
 | Temperature-Nozzle | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
 | Speed Level        | :white_check_mark:  | :white_check_mark:  | :white_check_mark:       | :white_check_mark:       | :white_check_mark:       |
 
+### Notes on commands and states
+- Commands are only sent for writes with `ack=false` and are confirmed with `ack=true` afterwards. The buttons `pause`, `stop`, `resume` and `homing` only react to `true`, so resetting them to `false` does nothing. Without a connection the command is not sent and the log shows a warning.
+- Fans are set in 10 % steps from 0 to 100. Other values are rounded (64 → 60, 250 → 100), values that are no number are rejected with a warning. The printer reports fans in 16 steps, which are shown as percent in 10 % steps.
+- While a job runs (`gcode_state` RUNNING, PREPARE, PAUSE), `control._customGcode` blocks moves and position commands in every line: `G0`–`G3`, `G28`, `G90`, `G91`, `G92`. Temperature and fan commands stay allowed. The adapter does not limit temperatures per model, only values that are no number are rejected.
+- `doorOpen`: X1 series (bit of `home_flag`) and H2 series (bit of `stat`). P1 and A1 have no door sensor, `doorOpen` is not written for them.
+- `mc_remaining_time` is shown as `hh:mm`, hours are not limited (a 75 hour print shows `75:00`). `finishTime` is only cleared when the job has ended.
+- `hms.hmsErrorCount` is the number of active HMS errors, `hms.hmsErrors` is true while there is at least one. Reports without the HMS list keep the last values. The wiki link uses the `x1` path of the Bambu Lab wiki, the default page of a code; for some codes the wiki has additional pages per model (e.g. `h2`), which the adapter cannot know without a full code list.
+
 ## To-Do
 [ ] Restructure/complete current control states in control folder
 [ ] Optimize state attributes definitions  
@@ -133,6 +143,16 @@ All of this helps me to provide error-free adapters that basically never crash.
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: reports without `stg_cur` (A1, P1, H2D send only changes) no longer reset the printer state and `finishTime`, so the G-code block stays active during the whole print (#301)
+* (DutchmanNL) Fixed: `mc_remaining_time` above 60 hours, the value is minutes and hours are no longer cut off (#309)
+* (DutchmanNL) Fixed: `doorOpen` reads the door bit (X1 `home_flag`, H2 `stat`) instead of two fixed values; P1 and A1 have no door sensor (#307)
+* (DutchmanNL) Fixed: all models except X1 are polled in the set interval (before only P1 and H2D), old model values `X1`/`P1` are migrated, unknown values are logged (#299)
+* (DutchmanNL) New: warning with checklist when the printer sends no data after connecting, own error for a rejected access code, the printer then counts as not connected (#298)
+* (DutchmanNL) Fixed: a connection closed without error (printer off, WLAN lost) sets the printer offline with one warning (#297)
+* (DutchmanNL) Fixed: `hms.hmsErrorCount` and `hms.hmsErrors` show the active errors, reports without HMS list no longer clear them (#303)
+* (DutchmanNL) Commands: buttons only react to `true`, commands are confirmed with `ack=true`, warning when the printer is not connected (#305)
+* (DutchmanNL) Fans: values limited to 0–100 % and rounded to 10 % steps, invalid values rejected; reported fan steps (0–15) converted correctly, 60 % is no longer shown as 70 % (#304)
+* (DutchmanNL) Custom G-code: every line is checked, `G2`, `G3` and `G92` are blocked during a print as well; invalid temperature values are rejected (#311)
 * (DutchmanNL) Fixed: printers upgraded from 0.4.x received no data, because the serial number was still stored encrypted. It is now migrated to plain text on the first start (#320)
 * (DutchmanNL) Compact mode disabled: several instances in one process shared the MQTT connection and timers (#321)
 * (DutchmanNL) New: several printers in one instance. Printers are added, changed and deleted in the new tab "Printers" (device manager), the access code is stored encrypted in the device object. The printer of the instance settings is moved there automatically, state IDs stay the same (#56)

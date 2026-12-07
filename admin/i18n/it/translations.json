@@ -22,5 +22,5 @@
     "Bambu Cloud": "Bambu Cloud",
     "Bambu Cloud account": "Account Bambu Cloud",
     "Only needed for printers with connection mode Cloud. All cloud printers of this instance use this account.": "Necessario solo per le stampanti con modalità di connessione Cloud. Tutte le stampanti cloud di questa istanza usano questo account.",
-    "Only used for P1 and H2 series, all printers of this instance": "Usato solo per le serie P1 e H2, per tutte le stampanti di questa istanza"
+    "All models except X1 series (X1 sends data by itself), all printers of this instance": "Tutti i modelli tranne la serie X1 (X1 invia i dati da sola), per tutte le stampanti di questa istanza"
 }
