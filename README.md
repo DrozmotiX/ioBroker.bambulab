@@ -68,6 +68,18 @@ If you like my work, please consider a personal donation
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
+-->
+### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: the cloud lock `info.cloudPrintControlBlocked` was also set in LAN mode and by failed commands of other clients (Bambu Studio, app). It is now only set in cloud mode, released when the firmware flag is gone and checked again on every new cloud connection
+* (DutchmanNL) Fixed: commands were published on the topic with the serial number as entered; a lower-case serial number broke all commands. Subscribe and publish both use the upper-case serial number now
+* (DutchmanNL) Fixed: H2D nozzle temperatures sent as packed value were divided by a wrong factor, they are now decoded like the dual-nozzle states (current low word, target high word)
+* (DutchmanNL) Fixed: a cloud access token entered in the instance settings is used instead of an older token stored in `cloud-credentials.json`
+* (DutchmanNL) Fixed: the first cloud printer added in the device manager works without restarting the instance (button `control.cloudRequestEmailCode`, stored token)
+* (DutchmanNL) Cloud settings: the e-mail verification code field is also shown for the password login, Bambu can ask for a code there as well
+* (DutchmanNL) Settings: message buffer accepts 0 (process every report at once), help texts corrected; translations of the Bambu Cloud tab added for all languages, unused translations removed
+* (DutchmanNL) Log messages and state names of the cloud connection are in English now
+* (DutchmanNL) New: `finishTimeLocal`, expected finish time as local time `HH:mm` (#316)
+* (DutchmanNL) New: active filament as states `ams.active_tray`, `ams.active_filament_type` and `ams.active_filament_color`, e.g. to switch on an air purifier for ABS/ASA (#224)
 * (DutchmanNL) Fixed: reports without `stg_cur` (A1, P1, H2D send only changes) no longer reset the printer state and `finishTime`, so the G-code block stays active during the whole print (#301)
 * (DutchmanNL) Fixed: `mc_remaining_time` above 60 hours, the value is minutes and hours are no longer cut off (#309)
 * (DutchmanNL) Fixed: `doorOpen` reads the door bit (X1 `home_flag`, H2 `stat`) instead of two fixed values; P1 and A1 have no door sensor (#307)
@@ -78,8 +90,6 @@ If you like my work, please consider a personal donation
 * (DutchmanNL) Commands: buttons only react to `true`, commands are confirmed with `ack=true`, warning when the printer is not connected (#305)
 * (DutchmanNL) Fans: values limited to 0–100 % and rounded to 10 % steps, invalid values rejected; reported fan steps (0–15) converted correctly, 60 % is no longer shown as 70 % (#304)
 * (DutchmanNL) Custom G-code: every line is checked, `G2`, `G3` and `G92` are blocked during a print as well; invalid temperature values are rejected (#311)
--->
-### __WORK IN PROGRESS__
 * (DutchmanNL) New user documentation in German and English (`docs/de`, `docs/en`), built from the questions in the forum and the issues. It replaces `docs/setup.md`, `docs/commands.md` and `docs/upgrade.md`
 * (DutchmanNL) Fixed: a truncated or invalid MQTT message no longer causes an unhandled error, it is logged and skipped (#306)
 * (DutchmanNL) README and admin texts consistently say "access code" like the printer display, stale "Access Token" translations removed (#312)
