@@ -227,7 +227,7 @@
       "type": "state",
       "common": {
         "role": "state",
-        "name": "Cloud E-Mail-Code zuletzt angefordert (Unix-ms, 0 = nie)",
+        "name": "Cloud: e-mail code last requested (Unix ms, 0 = never)",
         "type": "number",
         "read": true,
         "write": false,

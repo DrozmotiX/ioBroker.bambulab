@@ -42,6 +42,8 @@ class Bambulab extends utils.Adapter {
          *
          */
         this.printers = new Map();
+        /** Cloud account set up (setupCloud), at start or when the first cloud printer is added */
+        this.cloudSetupDone = false;
         /** Translated HMS error codes (system language) */
         this.errorCodesHMS = {};
         /** English HMS texts as fallback for codes Bambu did not translate */
@@ -128,20 +130,36 @@ class Bambulab extends utils.Adapter {
             this.log.warn('No printer configured yet. Add your printer in the instance settings, tab "Printers".');
         }
 
-        if (this.usesCloud()) {
-            await this.setObjectNotExistsAsync('control.cloudRequestEmailCode', {
-                type: 'state',
-                common: {
-                    name: 'Cloud: E-Mail-Code erneut anfordern',
-                    type: 'boolean',
-                    role: 'button',
-                    read: false,
-                    write: true,
-                },
-                native: {},
-            });
-            await this.subscribeStatesAsync('control.cloudRequestEmailCode');
+        await this.setupCloud();
+
+        // Create and connect the printers of this instance
+        for (const printerConfig of this.printerConfigs) {
+            await this.startPrinter(printerConfig);
         }
+        this.updateConnectionState();
+    }
+
+    /**
+     * Cloud account set-up: button to request a new e-mail code, token from the credentials file.
+     * Runs at start and when the first cloud printer is added in the device manager.
+     */
+    async setupCloud() {
+        if (this.cloudSetupDone || !this.usesCloud()) {
+            return;
+        }
+        this.cloudSetupDone = true;
+        await this.setObjectNotExistsAsync('control.cloudRequestEmailCode', {
+            type: 'state',
+            common: {
+                name: 'Cloud: request a new e-mail code',
+                type: 'boolean',
+                role: 'button',
+                read: false,
+                write: true,
+            },
+            native: {},
+        });
+        await this.subscribeStatesAsync('control.cloudRequestEmailCode');
 
         // Cloud-JWT aus Datei (Native-Verschlüsselung kann das MQTT-Passwort nach Neustart ungültig machen)
         await this.loadCloudCredentialsFromFile();
@@ -149,12 +167,6 @@ class Bambulab extends utils.Adapter {
             this.cloudUserId = String(this.config.cloudUserId).trim();
         }
         this.warnCloudTokenExpiry();
-
-        // Create and connect the printers of this instance
-        for (const printerConfig of this.printerConfigs) {
-            await this.startPrinter(printerConfig);
-        }
-        this.updateConnectionState();
     }
 
     /**
@@ -349,6 +361,8 @@ class Bambulab extends utils.Adapter {
         this.printerConfigs = [...(this.printerConfigs || []).filter(c => c.serial !== serial), config];
         if (config.connectionMode === 'cloud') {
             this.log.info('Cloud printers need the Bambu account in the instance settings (tab "Bambu Cloud")');
+            // first cloud printer added at runtime: set up the cloud account without a restart
+            await this.setupCloud();
         }
         await this.startPrinter(config);
         this.updateConnectionState();
@@ -462,6 +476,13 @@ class Bambulab extends utils.Adapter {
     }
 
     applyCloudCredentialsToConfig(cred) {
+        // After a successful login the token field of the settings is emptied (saveCloudCredentials).
+        // A token in that field was entered later by the user and is newer than the file.
+        const enteredToken = String(this.config.cloudAccessToken || '').trim();
+        if (enteredToken && enteredToken !== cred.accessToken) {
+            this.log.info('Cloud: using the access token from the instance settings instead of the stored one');
+            return;
+        }
         this.config.cloudAccessToken = cred.accessToken;
         if (cred.cloudMqttUsername) {
             this.config.cloudMqttUsername = cred.cloudMqttUsername;
@@ -469,11 +490,11 @@ class Bambulab extends utils.Adapter {
         if (cred.cloudUserId) {
             this.config.cloudUserId = cred.cloudUserId;
         }
-        this.log.debug(`Cloud: Zugangsdaten aus Datei (Token-Länge ${cred.accessToken.length}).`);
+        this.log.debug(`Cloud: credentials loaded from file (token length ${cred.accessToken.length}).`);
     }
 
     /**
-     * JWT + MQTT-User aus Instanz-Datei laden (hat Vorrang vor Native cloudAccessToken).
+     * JWT + MQTT-User aus Instanz-Datei laden. A token entered in the settings later wins.
      */
     async loadCloudCredentialsFromFile() {
         if (!this.usesCloud()) {
@@ -488,7 +509,7 @@ class Bambulab extends utils.Adapter {
             return;
         } catch (err) {
             if (err && err.code !== 'ENOENT') {
-                this.log.warn(`Cloud: Instanz-Zugangsdaten nicht lesbar: ${err.message || err}`);
+                this.log.warn(`Cloud: stored credentials not readable: ${err.message || err}`);
             }
         }
 
@@ -502,7 +523,7 @@ class Bambulab extends utils.Adapter {
             await this.writeCloudCredentialsFile(cred);
             this.applyCloudCredentialsToConfig(cred);
             this.log.info(
-                'Cloud: Token aus altem Adapter-Ordner nach iobroker-data verschoben – künftig kein E-Mail-Code mehr nach `iobroker url`.',
+                'Cloud: token moved from the old adapter folder to iobroker-data – no new e-mail code needed after `iobroker url`.',
             );
             try {
                 await fs.unlink(this.legacyCloudCredentialsFilePath());
@@ -511,7 +532,7 @@ class Bambulab extends utils.Adapter {
             }
         } catch (err) {
             if (err && err.code !== 'ENOENT') {
-                this.log.debug(`Cloud: Keine Legacy-Zugangsdaten: ${err.message || err}`);
+                this.log.debug(`Cloud: no legacy credentials: ${err.message || err}`);
             }
         }
     }
@@ -537,7 +558,7 @@ class Bambulab extends utils.Adapter {
             await fs.unlink(this.cloudCredentialsFilePath());
         } catch (err) {
             if (err && err.code !== 'ENOENT') {
-                this.log.warn(`Cloud: Instanz-Zugangsdaten nicht löschbar: ${err.message || err}`);
+                this.log.warn(`Cloud: stored credentials could not be deleted: ${err.message || err}`);
             }
         }
         try {
@@ -586,7 +607,7 @@ class Bambulab extends utils.Adapter {
         await this.clearCloudEmailRequestMarker();
         this.cloudAuthHold = false;
         this.log.info(
-            `Cloud: Token in ${this.cloudCredentialsFilePath()} gespeichert, MQTT-User in Config – künftig kein E-Mail-Code bei Neustart/url (bis JWT abläuft).`,
+            `Cloud: token saved in ${this.cloudCredentialsFilePath()}, MQTT user in the settings – no e-mail code needed after a restart until the token expires.`,
         );
     }
 
@@ -613,7 +634,7 @@ class Bambulab extends utils.Adapter {
         }
         const email = (this.config.cloudEmail || '').trim();
         if (!email) {
-            this.log.error('Cloud: Bambu-E-Mail (cloudEmail) fehlt – keine Code-Mail möglich.');
+            this.log.error('Cloud: Bambu account e-mail (cloudEmail) missing – cannot request a code.');
             return;
         }
         this.config.cloudVerifyCode = '';
@@ -623,7 +644,7 @@ class Bambulab extends utils.Adapter {
             await this.clearCloudVerifyCode();
         } catch (err) {
             this.log.warn(
-                `Cloud: Alten Code nicht in Native speicherbar (${err.message || err}) – Feld im Admin leeren, speichern.`,
+                `Cloud: old code could not be removed from the settings (${err.message || err}) – empty the field in the instance settings and save.`,
             );
         }
         this._forceCloudEmailCodeRequest = true;
@@ -672,7 +693,7 @@ class Bambulab extends utils.Adapter {
                 'Cloud Access Token ist abgelaufen (JWT) – Token leeren, speichern, Instanz starten, E-Mail-Code eintragen.',
             );
         } else if (days != null && days <= 14) {
-            this.log.warn(`Cloud Access Token läuft in ca. ${days} Tag(en) ab – rechtzeitig neu anmelden.`);
+            this.log.warn(`Cloud access token expires in about ${days} day(s) – please log in again in time.`);
         }
     }
 

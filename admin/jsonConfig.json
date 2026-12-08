@@ -48,14 +48,14 @@
                 "messageBuffer": {
                     "type": "number",
                     "label": "Message buffer",
-                    "help": "Only process data every X seconds, reduces CPU load. 0 = every second",
+                    "help": "Collect reports for X seconds and process them together, reduces CPU load. 0 = process every report at once",
                     "xs": 12,
                     "sm": 12,
                     "md": 6,
                     "lg": 4,
                     "xl": 4,
                     "default": 5,
-                    "min": 1,
+                    "min": 0,
                     "max": 36000
                 }
             }
@@ -141,14 +141,13 @@
                 "cloudVerifyCode": {
                     "type": "text",
                     "label": "Cloud E-Mail verification code",
-                    "help": "6-digit code from Bambu e-mail after first adapter start (email code method). Leave empty after successful login.",
+                    "help": "6-digit code from the Bambu e-mail. Needed for the e-mail code method and when Bambu asks for a code during password login. Emptied automatically after a successful login.",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 6,
                     "lg": 4,
-                    "xl": 4,
-                    "hidden": "data.cloudLoginMethod !== 'emailCode'"
+                    "xl": 4
                 },
                 "cloudPassword": {
                     "type": "password",

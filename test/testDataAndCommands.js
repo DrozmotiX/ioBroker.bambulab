@@ -1,7 +1,7 @@
 const { expect } = require('chai');
 const jsonExplorer = require('iobroker-jsonexplorer');
 const convert = require('../lib/converter');
-const { Printer } = require('../lib/printer');
+const { Printer, activeTrayFromTrayNow } = require('../lib/printer');
 const { normalizePrinterModel } = require('../lib/models');
 
 /**
@@ -262,5 +262,102 @@ describe('Commands (#304, #305, #311)', () => {
         expect(p.client.published).to.have.length(0);
         await p.handleControl('nozzle_target_temper', { val: 215.4, ack: false });
         expect(p.client.published[0].print.param).to.equal('M104 S215 \n');
+    });
+});
+
+describe('Fixes for 0.6 (bug candidates, #224, #316)', () => {
+    let explored;
+    const original = jsonExplorer.traverseJson;
+    before(() => {
+        jsonExplorer.traverseJson = async json => {
+            explored = json;
+        };
+    });
+    after(() => {
+        jsonExplorer.traverseJson = original;
+    });
+
+    it('never sets the cloud lock in LAN mode', () => {
+        const adapter = fakeAdapter();
+        const p = new Printer(adapter, { serial: 'S', connectionMode: 'lan' });
+        p.updatePrintFunFlags({ fun: '20000000' });
+        p.markCloudPrintControlBlocked();
+        expect(p.cloudPrintControlBlocked).to.equal(false);
+        expect(adapter.states['S.info.cloudPrintControlBlocked']).to.equal(undefined);
+    });
+
+    it('cloud lock: ignores failures of other clients, releases a firmware lock when the flag is gone', () => {
+        const adapter = fakeAdapter();
+        const p = new Printer(adapter, { serial: 'S', connectionMode: 'cloud' });
+        p.logMqttControlReport({ print: { command: 'gcode_line', result: 'failed' } });
+        expect(p.cloudPrintControlBlocked).to.equal(false);
+
+        p.printCommandSentAt = { gcode_line: Date.now() };
+        p.logMqttControlReport({ print: { command: 'gcode_line', result: 'failed' } });
+        expect(p.cloudPrintControlBlocked).to.equal(true);
+
+        const q = new Printer(fakeAdapter(), { serial: 'S', connectionMode: 'cloud' });
+        q.updatePrintFunFlags({ fun: '20000000' });
+        expect(q.cloudPrintControlBlocked).to.equal(true);
+        q.updatePrintFunFlags({ fun: '0' });
+        expect(q.cloudPrintControlBlocked).to.equal(false);
+    });
+
+    it('publishes commands on the upper-case serial topic', async () => {
+        const p = new Printer(fakeAdapter(), { serial: '01p00a123', printerModel: 'P1-Series' });
+        const topics = [];
+        p.client = { ...fakeClient(), publish: topic => topics.push(topic) };
+        await p.handleControl('pause', { val: true, ack: false });
+        expect(topics).to.deep.equal(['device/01P00A123/request']);
+    });
+
+    it('decodes packed H2D nozzle temperatures (target high word, current low word)', () => {
+        const p = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'H2D-Series' });
+        const packed = (220 << 16) | 218;
+        expect(p.decodeExtruderTempValue(packed)).to.equal(218);
+        expect(p.decodeExtruderTempValue(packed, 'target')).to.equal(220);
+        expect(p.decodeExtruderTempValue(215)).to.equal(215);
+    });
+
+    it('sets finishTimeLocal as HH:mm while printing (#316)', async () => {
+        const p = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'A1-Series' });
+        await p.processReportInner({ print: { gcode_state: 'RUNNING', stg_cur: 0, mc_remaining_time: 90 } });
+        expect(explored.finishTimeLocal).to.match(/^\d{2}:\d{2}$/);
+        await p.processReportInner({ print: { gcode_state: 'FINISH', mc_remaining_time: 0 } });
+        expect(explored.finishTimeLocal).to.equal('');
+    });
+
+    it('maps tray_now to slot, filament type and colour (#224)', async () => {
+        expect(activeTrayFromTrayNow('255')).to.equal(null);
+        expect(activeTrayFromTrayNow('254').label).to.equal('External spool');
+        expect(activeTrayFromTrayNow('5').label).to.equal('AMS 2 slot 2');
+        expect(activeTrayFromTrayNow('128').label).to.equal('AMS HT 1');
+
+        const p = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'X1-Series' });
+        await p.processReportInner({
+            print: {
+                ams: {
+                    tray_now: '1',
+                    ams: [
+                        {
+                            id: '0',
+                            tray: [
+                                { id: '0', tray_type: 'PLA', tray_color: 'FFFFFFFF' },
+                                { id: '1', tray_type: 'ABS', tray_color: 'FF0000FF' },
+                            ],
+                        },
+                    ],
+                },
+            },
+        });
+        expect(explored.ams.active_tray).to.equal('AMS 1 slot 2');
+        expect(explored.ams.active_filament_type).to.equal('ABS');
+        expect(explored.ams.active_filament_color).to.equal('#FF0000');
+
+        // delta report: only tray_now changes, tray data comes from the last report
+        await p.processReportInner({ print: { ams: { tray_now: '0' } } });
+        expect(explored.ams.active_filament_type).to.equal('PLA');
+        await p.processReportInner({ print: { ams: { tray_now: '255' } } });
+        expect(explored.ams.active_tray).to.equal('');
     });
 });
