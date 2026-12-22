@@ -70,6 +70,7 @@ If you like my work, please consider a personal donation
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: printers were gone after a restart (GitHub version only), because every report erased the connection settings in the device object. Affected printers have to be added once more in the tab "Printers" (#334)
 * (DutchmanNL) New, optional: spools of the Filament Manager (remaining weight, also without RFID) and print history (filament usage per slot, print time, preview image) from the Bambu account, as states below `cloud` and `<serial>.lastPrint`. Switched on in the tab "Bambu Cloud" (#336, #291)
 * (DutchmanNL) Repository checker findings: `@iobroker/adapter-core` 3.5.0, defaults for protected settings, `node:` imports (#288)
 * (DutchmanNL) Fixed: the cloud lock `info.cloudPrintControlBlocked` was also set in LAN mode and by failed commands of other clients (Bambu Studio, app). It is now only set in cloud mode, released when the firmware flag is gone and checked again on every new cloud connection

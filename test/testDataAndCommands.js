@@ -1,5 +1,5 @@
 const { expect } = require('chai');
-const jsonExplorer = require('iobroker-jsonexplorer');
+const reportStates = require('../lib/reportStates');
 const convert = require('../lib/converter');
 const { Printer, activeTrayFromTrayNow } = require('../lib/printer');
 const { normalizePrinterModel } = require('../lib/models');
@@ -64,14 +64,14 @@ function fakeClient() {
 
 describe('Report data (#301, #303, #307, #309)', () => {
     let explored;
-    const original = jsonExplorer.traverseJson;
+    const original = reportStates.exploreReport;
     before(() => {
-        jsonExplorer.traverseJson = async json => {
+        reportStates.exploreReport = async json => {
             explored = json;
         };
     });
     after(() => {
-        jsonExplorer.traverseJson = original;
+        reportStates.exploreReport = original;
     });
 
     it('formats remaining time in minutes, also above 60 hours', () => {
@@ -267,14 +267,14 @@ describe('Commands (#304, #305, #311)', () => {
 
 describe('Fixes for 0.6 (bug candidates, #224, #316)', () => {
     let explored;
-    const original = jsonExplorer.traverseJson;
+    const original = reportStates.exploreReport;
     before(() => {
-        jsonExplorer.traverseJson = async json => {
+        reportStates.exploreReport = async json => {
             explored = json;
         };
     });
     after(() => {
-        jsonExplorer.traverseJson = original;
+        reportStates.exploreReport = original;
     });
 
     it('never sets the cloud lock in LAN mode', () => {
