@@ -65,4 +65,12 @@ describe('AMS leerer Slot (#204)', () => {
         expect(isAmsTrayEmptyFromMqtt({ id: '4', state: 27, tray_type: 'PLA' })).to.equal(false);
         expect(isAmsTrayEmptyFromMqtt({ id: '4', remain: 50 })).to.equal(false);
     });
+
+    it('klassisches AMS: { id, state } löscht nur, wenn die Maske den Slot als leer meldet', () => {
+        const partial = { id: '0', state: 11 };
+        expect(shouldClearAmsTray(partial, '1', 0)).to.equal(false);
+        expect(shouldClearAmsTray(partial, undefined, 0)).to.equal(false);
+        expect(shouldClearAmsTray(partial, '2', 0)).to.equal(true);
+        expect(shouldClearAmsTray({ id: '0' }, '1', 0)).to.equal(true);
+    });
 });
