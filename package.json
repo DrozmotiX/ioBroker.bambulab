@@ -21,7 +21,7 @@
     "node": ">= 22"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.4.1",
+    "@iobroker/adapter-core": "^3.5.0",
     "@iobroker/dm-utils": "^3.2.2",
     "axios": "^1.13.5",
     "iobroker-jsonexplorer": "^0.2.2",
