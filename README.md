@@ -115,6 +115,7 @@ If you like my work, please consider a personal donation
 * (Mopemaster) Message buffer merges buffered reports instead of dropping them, so delta values (progress, layer, status) stay current; status changes are processed immediately (#300)
 * (Mopemaster) HMS translations cached once per system instead of a 400 KB state per instance, English fallback for untranslated codes, phantom code HMS_1000_0010_0000 removed (#303)
 * (Mopemaster) Less log spam and CPU: no LED/print warnings for commands of other clients, no debug strings built when debug logging is off
+* (Mopemaster) H3C filament system (AMS id 32, 9 slots): loaded slots 0–3 were cleared and empty slots kept old filament data. tray_exist_bits is only applied to classic AMS units (id 0–7) and read without 32-bit truncation; slots sent as { id, state } count as empty
 
 ### 0.5.0 (2026-11-25)
 * (crunchip77) Optional Bambu Cloud MQTT connection: email code login, credentials stored per adapter instance, LAN (printer IP + access code) stays the default. See `docs/CLOUD.md` for limits (#186, #294)

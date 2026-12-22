@@ -37,4 +37,32 @@ describe('AMS leerer Slot (#204)', () => {
         const stale = { id: '0', tray_type: 'PETG', cols: ['FF00FF'] };
         expect(shouldClearAmsTray(stale, '2f', 1)).to.equal(true);
     });
+
+    it('H3C (AMS-id 32, Maske 11f0000000): Bitmaske wird nicht angewendet, Slots 0–3 bleiben', () => {
+        // Vorher: 1 << 128 === 1 und 32-Bit-Kürzung → belegte Slots 0–3 wurden gelöscht
+        for (let t = 0; t < 4; t++) {
+            expect(isTrayOccupiedInBitmask('11f0000000', 32, t)).to.equal(true);
+        }
+        const belegt = { id: '0', tray_type: 'PLA', tray_color: 'FFFFFFFF', state: 11 };
+        expect(shouldClearAmsTray(belegt, '11f0000000', 32)).to.equal(false);
+    });
+
+    it('große Masken werden ohne 32-Bit-Kürzung gelesen (AMS 7)', () => {
+        expect(isTrayOccupiedInBitmask('10000000', 7, 0)).to.equal(true);
+        expect(isTrayOccupiedInBitmask('10000000', 6, 0)).to.equal(false);
+    });
+
+    it('H3C leerer Slot { id, state: 160 } gilt als leer, state bleibt erhalten', () => {
+        const tray = { id: '5', state: 160 };
+        expect(isAmsTrayEmptyFromMqtt(tray)).to.equal(true);
+        expect(shouldClearAmsTray(tray, '11f0000000', 32)).to.equal(true);
+        applyEmptyAmsTrayDefaults(tray);
+        expect(tray.state).to.equal(160);
+        expect(tray.tray_type).to.equal('');
+    });
+
+    it('Slot mit Filament-Feldern und state gilt nicht als leer', () => {
+        expect(isAmsTrayEmptyFromMqtt({ id: '4', state: 27, tray_type: 'PLA' })).to.equal(false);
+        expect(isAmsTrayEmptyFromMqtt({ id: '4', remain: 50 })).to.equal(false);
+    });
 });
