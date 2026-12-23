@@ -72,7 +72,7 @@ If you like my work, please consider a personal donation
 ### 0.6.0 (2026-12-23)
 * (DutchmanNL) Fixed: printers were gone after a restart (GitHub version only), because every report erased the connection settings in the device object. Affected printers have to be added once more in the tab "Printers" (#334)
 * (DutchmanNL) New, optional: spools of the Filament Manager (remaining weight, also without RFID) and print history (filament usage per slot, print time, preview image) from the Bambu account, as states below `cloud` and `<serial>.lastPrint`. Switched on in the tab "Bambu Cloud" (#336, #291)
-* (DutchmanNL) Repository checker findings: `@iobroker/adapter-core` 3.5.0, defaults for protected settings, `node:` imports (#288)
+* (DutchmanNL) Repository checker findings: `@iobroker/adapter-core` 3.5.0, defaults for protected settings, `node:` imports, short format of the translation files, standard concurrency of the workflow (#288)
 * (DutchmanNL) Fixed: the cloud lock `info.cloudPrintControlBlocked` was also set in LAN mode and by failed commands of other clients (Bambu Studio, app). It is now only set in cloud mode, released when the firmware flag is gone and checked again on every new cloud connection
 * (DutchmanNL) Fixed: commands were published on the topic with the serial number as entered; a lower-case serial number broke all commands. Subscribe and publish both use the upper-case serial number now
 * (DutchmanNL) Fixed: H2D nozzle temperatures sent as packed value were divided by a wrong factor, they are now decoded like the dual-nozzle states (current low word, target high word)
