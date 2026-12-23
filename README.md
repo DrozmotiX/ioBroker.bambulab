@@ -69,7 +69,7 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 0.6.0 (2026-12-23)
 * (DutchmanNL) Fixed: printers were gone after a restart (GitHub version only), because every report erased the connection settings in the device object. Affected printers have to be added once more in the tab "Printers" (#334)
 * (DutchmanNL) New, optional: spools of the Filament Manager (remaining weight, also without RFID) and print history (filament usage per slot, print time, preview image) from the Bambu account, as states below `cloud` and `<serial>.lastPrint`. Switched on in the tab "Bambu Cloud" (#336, #291)
 * (DutchmanNL) Repository checker findings: `@iobroker/adapter-core` 3.5.0, defaults for protected settings, `node:` imports (#288)
