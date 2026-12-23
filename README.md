@@ -24,6 +24,7 @@ Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network 
 - ☁️ **Optional Bambu Cloud** connection with email code login, when the printer is not reachable locally
 - 📊 **Live print status**: progress, layer, remaining and finish time, stage, temperatures, fans, speed
 - 🧵 **AMS support**: filament type, colour and remaining amount per slot, humidity and drying
+- 📦 **Spools and print history** from your Bambu account (optional): remaining weight, also without RFID, and filament usage per print
 - ⚠️ **HMS error messages** with descriptions in your language and a link to the Bambu wiki
 - 🎛️ **Control**: pause, resume, stop, lights, fans, temperatures, speed level and custom G-code, with a safety lock for movement commands while printing
 - ⚡ **Light on resources**: merged reports, shared translation cache, quiet logs
@@ -33,7 +34,7 @@ Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network 
 1. Install the adapter and open the instance settings.
 2. Find the **IP address**, **access code** and **serial number** on the printer display under **Settings → Network** ([where exactly](docs/en/01.erste-schritte/02.drucker-vorbereiten.md#printer-s-access-code)).
 3. Tab **Printers** → **Add printer**: enter serial number, model, connection mode LAN, IP address and access code.
-4. Save. The printer card turns online and the states appear below `bambulab.0.<serial number>`.
+4. Click **OK**. The printer card turns online and the states appear below `bambulab.0.<serial number>`.
 
 Cloud instead of LAN: **[Bambu Cloud](docs/en/02.anleitungen/02.bambu-cloud.md)**. Coming from an older version: **[Update from 0.4.x or 0.5.x](docs/en/01.erste-schritte/01.voraussetzungen-installation-update.md#run-version-0-4-x)**.
 
@@ -69,6 +70,11 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+* (DutchmanNL) Documentation in German and English updated to 0.6.2: spools and print history, new reference page for the states of the Bambu account, screenshots, corrected VIS binding for the finish time
+* (DutchmanNL) Settings: outdated help texts corrected in all languages
+* (DutchmanNL) The remaining German log messages are in English now
+
 ### 0.6.2 (2026-12-23)
 * (DutchmanNL) Spools of the Bambu account have the new state `name` with the exact filament, for example "PLA Matte" (#336)
 

@@ -54,7 +54,7 @@ Mehrere Quellen werden mit `;` getrennt.
 
 ## 5. Versionen
 
-- Grundstand ist **v0.6.0**. Die Doku beschreibt nur diesen Stand.
+- Grundstand ist **v0.6.2**. Die Doku beschreibt nur diesen Stand. Quellen mit `@v0.6.0` gelten weiter, ihre Zeilennummern beziehen sich auf diese Version.
 - Keine Sätze darüber, wie es früher war: kein „bis vX“, kein „seit vX“, keine alten Namen von Schaltflächen. Einzige Ausnahme: der Abschnitt zum Update von 0.4.x/0.5.x, weil die Drucker dabei aus den Instanzeinstellungen zu Geräten umziehen; er beschreibt nur, was beim Update passiert und was du tun musst.
 - Mindestversionen, die man zum Betrieb braucht (Node.js, Admin, js-controller), stehen als Voraussetzung da.
 - Geplante Funktionen und bekannte Fehler ohne Behebung werden nicht beschrieben. Nötige Umwege stehen als normaler Schritt im Text.
