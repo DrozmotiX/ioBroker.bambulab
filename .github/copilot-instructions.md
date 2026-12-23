@@ -35,7 +35,7 @@ Always reference these instructions first and fallback to search or bash command
 **CRITICAL**: Translation files must stay synchronized with `admin/jsonConfig.json`. Orphaned keys or missing translations will cause UI issues and PR review delays.
 
 #### Overview
-- **Location**: `admin/i18n/{lang}/translations.json` for 11 languages (de, en, es, fr, it, nl, pl, pt, ru, uk, zh-cn)
+- **Location**: `admin/i18n/{lang}.json` for 11 languages (de, en, es, fr, it, nl, pl, pt, ru, uk, zh-cn)
 - **Source of truth**: `admin/jsonConfig.json` - all `label` and `help` properties must have translations
 - **Command**: `npm run translate` - auto-generates translations but does NOT remove orphaned keys
 - **Formatting**: English uses tabs, other languages use 4 spaces (per ioBroker standards)
@@ -78,7 +78,7 @@ Always reference these instructions first and fallback to search or bash command
    const languages = ['de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ru', 'uk', 'zh-cn'];
    
    languages.forEach(lang => {
-       const translations = JSON.parse(fs.readFileSync(`admin/i18n/${lang}/translations.json`, 'utf8'));
+       const translations = JSON.parse(fs.readFileSync(`admin/i18n/${lang}.json`, 'utf8'));
        const translationKeys = new Set(Object.keys(translations));
        
        const missing = Array.from(requiredTexts).filter(text => !translationKeys.has(text));
@@ -137,7 +137,7 @@ Always reference these instructions first and fallback to search or bash command
 // 3. Run validation script
 // 4. If needed, manually add native translations:
 
-// admin/i18n/de/translations.json
+// admin/i18n/de.json
 {
     "Enable new feature": "Neue Funktion aktivieren",
     "This enables the new feature for testing": "Dies aktiviert die neue Funktion zum Testen"

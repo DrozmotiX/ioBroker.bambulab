@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "bambulab",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "news": {
+      "0.6.0": {
+        "en": "Several printers per instance, managed in the new tab \"Printers\". Existing settings are moved automatically\nNew printer models P2S, X2D and H3C\nOptional: spools with remaining weight and print history from the Bambu account\nNew states: active filament, finish time as local time, online state per printer\nMore reliable reconnect, many corrected values and safer commands\nCompact mode disabled, admin 7.8.20 or newer required",
+        "de": "Mehrere Drucker pro Instanz, verwaltet im neuen Reiter „Drucker“. Vorhandene Einstellungen werden automatisch übernommen\nNeue Druckermodelle P2S, X2D und H3C\nOptional: Spulen mit Restgewicht und Druckverlauf aus dem Bambu-Konto\nNeue Datenpunkte: aktives Filament, Fertigstellung als lokale Uhrzeit, Online-Status je Drucker\nZuverlässigeres Wiederverbinden, viele korrigierte Werte und sicherere Befehle\nCompact-Modus deaktiviert, Admin 7.8.20 oder neuer erforderlich",
+        "ru": "Несколько принтеров в одном экземпляре, управление на новой вкладке «Принтеры». Существующие настройки переносятся автоматически\nНовые модели принтеров P2S, X2D и H3C\nПо желанию: катушки с остатком веса и история печати из учётной записи Bambu\nНовые состояния: активный филамент, время окончания по местному времени, статус подключения каждого принтера\nБолее надёжное переподключение, много исправленных значений и более безопасные команды\nКомпактный режим отключён, требуется admin 7.8.20 или новее",
+        "pt": "Várias impressoras por instância, geridas no novo separador \"Impressoras\". As definições existentes são transferidas automaticamente\nNovos modelos de impressora P2S, X2D e H3C\nOpcional: bobinas com peso restante e histórico de impressão da conta Bambu\nNovos estados: filamento ativo, hora de conclusão em hora local, estado online por impressora\nReconexão mais fiável, muitos valores corrigidos e comandos mais seguros\nModo compacto desativado, requer admin 7.8.20 ou mais recente",
+        "nl": "Meerdere printers per instantie, beheerd op het nieuwe tabblad \"Printers\". Bestaande instellingen worden automatisch overgenomen\nNieuwe printermodellen P2S, X2D en H3C\nOptioneel: spoelen met resterend gewicht en printgeschiedenis uit het Bambu-account\nNieuwe states: actief filament, eindtijd als lokale tijd, onlinestatus per printer\nBetrouwbaarder opnieuw verbinden, veel gecorrigeerde waarden en veiligere opdrachten\nCompacte modus uitgeschakeld, admin 7.8.20 of nieuwer vereist",
+        "fr": "Plusieurs imprimantes par instance, gérées dans le nouvel onglet « Imprimantes ». Les réglages existants sont repris automatiquement\nNouveaux modèles d'imprimante P2S, X2D et H3C\nEn option : bobines avec poids restant et historique d'impression du compte Bambu\nNouveaux états : filament actif, heure de fin en heure locale, état en ligne par imprimante\nReconnexion plus fiable, nombreuses valeurs corrigées et commandes plus sûres\nMode compact désactivé, admin 7.8.20 ou plus récent requis",
+        "it": "Più stampanti per istanza, gestite nella nuova scheda \"Stampanti\". Le impostazioni esistenti vengono trasferite automaticamente\nNuovi modelli di stampante P2S, X2D e H3C\nOpzionale: bobine con peso residuo e cronologia di stampa dall'account Bambu\nNuovi stati: filamento attivo, ora di fine in ora locale, stato online per stampante\nRiconnessione più affidabile, molti valori corretti e comandi più sicuri\nModalità compatta disattivata, richiesto admin 7.8.20 o successivo",
+        "es": "Varias impresoras por instancia, gestionadas en la nueva pestaña \"Impresoras\". Los ajustes existentes se transfieren automáticamente\nNuevos modelos de impresora P2S, X2D y H3C\nOpcional: bobinas con peso restante e historial de impresión de la cuenta Bambu\nNuevos estados: filamento activo, hora de finalización en hora local, estado en línea por impresora\nReconexión más fiable, muchos valores corregidos y comandos más seguros\nModo compacto desactivado, se requiere admin 7.8.20 o posterior",
+        "pl": "Kilka drukarek w jednej instancji, zarządzanych w nowej zakładce „Drukarki”. Istniejące ustawienia są przenoszone automatycznie\nNowe modele drukarek P2S, X2D i H3C\nOpcjonalnie: szpule z pozostałą wagą i historia wydruków z konta Bambu\nNowe stany: aktywny filament, czas zakończenia jako czas lokalny, stan online każdej drukarki\nPewniejsze ponowne łączenie, wiele poprawionych wartości i bezpieczniejsze polecenia\nTryb kompaktowy wyłączony, wymagany admin 7.8.20 lub nowszy",
+        "uk": "Кілька принтерів в одному екземплярі, керування на новій вкладці «Принтери». Наявні налаштування переносяться автоматично\nНові моделі принтерів P2S, X2D та H3C\nЗа бажанням: котушки із залишком ваги та історія друку з облікового запису Bambu\nНові стани: активний філамент, час завершення за місцевим часом, стан підключення кожного принтера\nНадійніше перепідключення, багато виправлених значень і безпечніші команди\nКомпактний режим вимкнено, потрібен admin 7.8.20 або новіший",
+        "zh-cn": "每个实例支持多台打印机，在新的“打印机”选项卡中管理。现有设置会自动迁移\n新增打印机型号 P2S、X2D 和 H3C\n可选：从 Bambu 账户读取料盘剩余重量和打印历史\n新增状态：当前耗材、本地时间的完成时间、每台打印机的在线状态\n重新连接更可靠，修正了许多数值，命令更安全\n已禁用紧凑模式，需要 admin 7.8.20 或更高版本"
+      },
       "0.5.0": {
         "en": "Optional Bambu Cloud MQTT connection (LAN stays default), H2D cloud/LAN behaviour documented\nH2C printer support: local MQTT, firmware discovery, dual-nozzle temperatures\nNew state attribute for extruder z_bias (X2D/H2D)\nAMS: empty slots reset stale filament data, second AMS unit processed again, clearer filament state names\nFixed H2D log spam from err_code/tar_id types\nDependencies updated, Node.js >= 22 and admin >= 7.8.23 required",
         "de": "Optionale Bambu-Cloud-MQTT-Verbindung (LAN bleibt Standard), H2D-Verhalten Cloud/LAN dokumentiert\nH2C-Druckerunterstützung: lokales MQTT, Firmware-Erkennung, Temperaturen beider Düsen\nNeues State-Attribut für Extruder z_bias (X2D/H2D)\nAMS: leere Slots setzen alte Filamentdaten zurück, zweite AMS-Einheit wird wieder verarbeitet, klarere Filament-State-Namen\nLog-Spam bei H2D durch err_code/tar_id-Typen behoben\nAbhängigkeiten aktualisiert, Node.js >= 22 und Admin >= 7.8.23 erforderlich",
@@ -80,19 +93,6 @@
         "pl": "Dodano drzwi Inne informacje",
         "uk": "Додані двері Відкрити індикатор",
         "zh-cn": "添加门 开放指标"
-      },
-      "0.3.3": {
-        "en": "update state definitions, (solves #77 #58)\nupdate connection handling, show connection error only once (Solves #99 #78 #74)",
-        "de": "aktualisierung von zustandsdefinitionen, (lösungen #77 #58)\nupdate-Verbindungshandling, Verbindungsfehler nur einmal anzeigen (Solves #99 #78 #74)",
-        "ru": "обновление определений состояния (половки #77 #58)\nобновить обработку подключения, показать ошибку соединения только один раз (Солнце #99 #78 #74)",
-        "pt": "atualizar definições de estado, (solves #77 #58)\nmanipulação de conexão de atualização, mostrar erro de conexão apenas uma vez (Solves #99 #78 #74)",
-        "nl": "statusdefinities bijwerken, (oplosst #77 #58)\nupdate verbinding behandeling, tonen verbinding fout slechts eenmaal (Solves #99 #78 #74)",
-        "fr": "mettre à jour les définitions de l'état, (sols #77 #58)\nmettre à jour la gestion de la connexion, afficher l'erreur de connexion une seule fois (Solves #99 #78 #74)",
-        "it": "aggiorna le definizioni di stato, (solves #77 #58)\ngestione della connessione di aggiornamento, errore di visualizzazione solo una volta (Solves #99 #78 #74)",
-        "es": "actualizar las definiciones del estado, (solves #77 #58)\nactualizar el manejo de conexión, mostrar error de conexión sólo una vez (Solves #99 #78 #74)",
-        "pl": "aktualizacji definicji stanu (rozwiązanie # 77 # 58)\nupdate connection handling, show connection error only once (Solves # 99 # 78 # 74)",
-        "uk": "оновлення державних визначень (solves #77 #58)\nоновлення з'єднання, відображення помилки з'єднання тільки один раз (Solves #99 #78 #74)",
-        "zh-cn": "更新状态定义, (解决方案 #77#58)\n更新连接处理, 只显示一次连接错误( Solves # 99 # 78 # 74)"
       }
     },
     "titleLang": {
