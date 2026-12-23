@@ -12,6 +12,7 @@ Guides by task: manage printers, use the cloud, reduce load, notifications, VIS 
 - [How do I log in with my Bambu account (email code or password)?](02.bambu-cloud.md#log-bambu-account-mail-code)
 - [How long does the login last, and what about two-factor login?](02.bambu-cloud.md#long-login-last-about-two)
 - [What works over the cloud, and what only over LAN?](02.bambu-cloud.md#works-over-cloud-only-over)
+- [How do I get the remaining weight of spools and the usage per print into ioBroker?](02.bambu-cloud.md#spools-print-history-bambu-account)
 - [What does "cloudPrintControlBlocked" mean, and why are buttons locked on the H2D?](02.bambu-cloud.md#cloudprintcontrolblocked-mean-buttons-locked-h2d)
 
 ## [Reduce load and control the instance](03.last-und-instanz.md)

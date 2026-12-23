@@ -12,7 +12,7 @@
     "Delete printer": "删除打印机",
     "Delete this printer? All its states will be removed.": "删除此打印机？其所有状态都将被删除。",
     "Leave the access code empty to keep it": "访问码留空则保留当前访问码。",
-    "Serial number and access code hint": "序列号和访问码显示在打印机屏幕的网络设置中。README 说明了每个型号的查找位置。",
+    "Serial number and access code hint": "序列号和访问码显示在打印机屏幕的网络设置中。更多信息请参阅适配器文档。",
     "Please enter the serial number of the printer": "请输入打印机的序列号",
     "A printer with this serial number already exists": "已存在具有此序列号的打印机",
     "Please enter the IP address and access code of the printer": "请输入打印机的 IP 地址和访问码",
