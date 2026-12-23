@@ -14,6 +14,7 @@ const utils = require('@iobroker/adapter-core');
 const { default: axios } = require('axios'); // Http request library
 
 const jsonExplorer = require('iobroker-jsonexplorer'); // Use jsonExplorer library
+const { installSentryFilter } = require('./lib/sentryFilter');
 const stateAttr = require(`${__dirname}/lib/state_attr.js`); // Load attribute library
 const bambuCloud = require('./lib/bambu-cloud'); // LAN vs. Cloud MQTT (Fork)
 const { isEncryptedNativeValue } = require('./lib/encrypted_native');
@@ -99,7 +100,8 @@ class Bambulab extends utils.Adapter {
      * Is called when databases are connected and adapter received configuration.
      */
     async onReady() {
-        // Initialize your adapter here
+        // Before anything else: error reports must not contain personal data
+        installSentryFilter(this);
 
         // Get system language, use EN as fallback in case of errors
         const sys_conf = await this.getForeignObjectAsync('system.config');
