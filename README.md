@@ -69,6 +69,10 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: spools and print history were rejected with HTTP 403. The adapter identified itself with the name of the slicer plugin, which Bambu blocks since November. It now sends its own name in all requests to the Bambu cloud (#336)
+* (DutchmanNL) A rejected cloud request logs the reason and is repeated after one hour instead of ten minutes (#336)
+
 ### 0.6.0 (2026-12-23)
 * (DutchmanNL) Fixed: printers were gone after a restart (GitHub version only), because every report erased the connection settings in the device object. Affected printers have to be added once more in the tab "Printers" (#334)
 * (DutchmanNL) New, optional: spools of the Filament Manager (remaining weight, also without RFID) and print history (filament usage per slot, print time, preview image) from the Bambu account, as states below `cloud` and `<serial>.lastPrint`. Switched on in the tab "Bambu Cloud" (#336, #291)

@@ -1,5 +1,6 @@
 const { expect } = require('chai');
 const { default: axios } = require('axios');
+const { version } = require('../package.json');
 const { CloudSync, parseSpool, parseTask } = require('../lib/cloudSync');
 
 const SPOOL = {
@@ -170,6 +171,32 @@ describe('Cloud data: spools and print history (#336, #291)', () => {
         await new CloudSync(adapter).refresh();
         expect(adapter.warnings[0]).to.contain('HTTP 403');
         expect(adapter.states['SERIAL_A.lastPrint.title']).to.equal('Benchy');
+    });
+
+    it('identifies itself as ioBroker adapter, not as slicer', async () => {
+        await new CloudSync(fakeAdapter()).refresh();
+        for (const { options } of requests) {
+            expect(options.headers['User-Agent']).to.equal(`ioBroker.bambulab/${version}`);
+            expect(Object.keys(options.headers).filter(name => /^x-bbl/i.test(name))).to.deep.equal([]);
+        }
+    });
+
+    it('names the reason of a rejection and pauses the requests', async () => {
+        const adapter = fakeAdapter();
+        const sync = new CloudSync(adapter);
+        spools = { status: 403, data: '<!DOCTYPE html><html>Attention Required! | Cloudflare</html>' };
+        tasks = { status: 403, data: { code: 8, error: 'Resource forbidden' } };
+        await sync.refresh();
+        expect(adapter.warnings[0]).to.contain('blocked by the web firewall');
+        expect(adapter.warnings[0]).to.contain('Resource forbidden');
+        expect(adapter.warnings[0]).to.contain('60 minutes');
+
+        const count = requests.length;
+        await sync.refresh();
+        expect(requests).to.have.length(count);
+        sync.pausedUntil = 0;
+        await sync.refresh();
+        expect(requests.length).to.be.greaterThan(count);
     });
 
     it('sends no request without a token', async () => {
