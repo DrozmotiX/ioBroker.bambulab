@@ -12,7 +12,7 @@
     "Delete printer": "Удалить принтер",
     "Delete this printer? All its states will be removed.": "Удалить этот принтер? Все его состояния будут удалены.",
     "Leave the access code empty to keep it": "Оставьте код доступа пустым, чтобы сохранить текущий.",
-    "Serial number and access code hint": "Серийный номер и код доступа отображаются на экране принтера в сетевых настройках. В README описано, где их найти для каждой модели.",
+    "Serial number and access code hint": "Серийный номер и код доступа отображаются на экране принтера в сетевых настройках. Подробнее — в документации адаптера.",
     "Please enter the serial number of the printer": "Введите серийный номер принтера",
     "A printer with this serial number already exists": "Принтер с таким серийным номером уже существует",
     "Please enter the IP address and access code of the printer": "Введите IP-адрес и код доступа принтера",

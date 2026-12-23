@@ -12,7 +12,7 @@
     "Delete printer": "Printer verwijderen",
     "Delete this printer? All its states will be removed.": "Deze printer verwijderen? Alle bijbehorende states worden verwijderd.",
     "Leave the access code empty to keep it": "Laat de toegangscode leeg om de huidige te behouden.",
-    "Serial number and access code hint": "Het serienummer en de toegangscode staan op het printerscherm in de netwerkinstellingen. De README legt per model uit waar je ze vindt.",
+    "Serial number and access code hint": "Het serienummer en de toegangscode staan op het printerscherm in de netwerkinstellingen. Meer informatie staat in de documentatie van de adapter.",
     "Please enter the serial number of the printer": "Voer het serienummer van de printer in",
     "A printer with this serial number already exists": "Er bestaat al een printer met dit serienummer",
     "Please enter the IP address and access code of the printer": "Voer het IP-adres en de toegangscode van de printer in",

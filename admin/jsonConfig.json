@@ -116,7 +116,7 @@
                             "value": "china"
                         }
                     ],
-                    "help": "Global (EU/US) is tested. China endpoints are selectable but not verified in this fork — use at your own risk."
+                    "help": "Global (EU/US) is tested. China can be selected but is not tested."
                 },
                 "cloudLoginMethod": {
                     "type": "select",

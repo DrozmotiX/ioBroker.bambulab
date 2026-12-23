@@ -725,7 +725,7 @@ class Bambulab extends utils.Adapter {
             ) {
                 this.log.warn(retryErr.message || retryErr);
             } else if (!(retryErr instanceof bambuCloud.BambuCloudAuthError)) {
-                this.log.error(`Cloud: E-Mail-Anforderung fehlgeschlagen: ${retryErr.message || retryErr}`);
+                this.log.error(`Cloud: requesting the e-mail code failed: ${retryErr.message || retryErr}`);
             }
         }
     }
@@ -753,7 +753,7 @@ class Bambulab extends utils.Adapter {
         const days = bambuCloud.accessTokenDaysUntilExpiry(token);
         if (days === 0) {
             this.log.warn(
-                'Cloud Access Token ist abgelaufen (JWT) – Token leeren, speichern, Instanz starten, E-Mail-Code eintragen.',
+                'Cloud access token expired (JWT) – empty the field "Cloud access token", save, start the instance, enter the e-mail code.',
             );
         } else if (days != null && days <= 14) {
             this.log.warn(`Cloud access token expires in about ${days} day(s) – please log in again in time.`);

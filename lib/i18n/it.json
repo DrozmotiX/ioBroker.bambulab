@@ -12,7 +12,7 @@
     "Delete printer": "Elimina stampante",
     "Delete this printer? All its states will be removed.": "Eliminare questa stampante? Tutti i suoi stati verranno rimossi.",
     "Leave the access code empty to keep it": "Lascia vuoto il codice di accesso per mantenere quello attuale.",
-    "Serial number and access code hint": "Il numero di serie e il codice di accesso sono mostrati sul display della stampante nelle impostazioni di rete. Il README spiega dove trovarli per ogni modello.",
+    "Serial number and access code hint": "Il numero di serie e il codice di accesso sono mostrati sul display della stampante nelle impostazioni di rete. Maggiori informazioni nella documentazione dell'adattatore.",
     "Please enter the serial number of the printer": "Inserisci il numero di serie della stampante",
     "A printer with this serial number already exists": "Esiste già una stampante con questo numero di serie",
     "Please enter the IP address and access code of the printer": "Inserisci l'indirizzo IP e il codice di accesso della stampante",
