@@ -175,6 +175,9 @@
   ],
   "native": {
     "port": 8883,
+    "Password": "",
+    "serial": "",
+    "cloudSync": false,
     "cloudRegion": "global",
     "cloudLoginMethod": "emailCode",
     "cloudEmail": "",

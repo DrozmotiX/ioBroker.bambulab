@@ -242,7 +242,7 @@ When modifying adapter logic in main.js:
 
 ### CI Pipeline Validation
 - The project uses GitHub Actions for CI/CD (`.github/workflows/test-and-release.yml`).
-- Tests run on Node.js 18.x, 20.x, 22.x across Ubuntu, Windows, and macOS.
+- Tests run on Node.js 18.x, 20.x, 22.x across Ubuntu and Windows.
 - Deployment is automated when tags are pushed to main branch.
 
 ## Quick Reference - File Locations
