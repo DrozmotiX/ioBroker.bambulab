@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "bambulab",
-    "version": "0.6.1",
+    "version": "0.6.2",
     "news": {
+      "0.6.2": {
+        "en": "New state with the exact filament name for the spools of the Bambu account, for example PLA Matte",
+        "de": "Neuer Datenpunkt mit dem genauen Filamentnamen für die Spulen aus dem Bambu-Konto, zum Beispiel PLA Matte",
+        "ru": "Новое состояние с точным названием филамента для катушек учётной записи Bambu, например PLA Matte",
+        "pt": "Novo estado com o nome exato do filamento para as bobinas da conta Bambu, por exemplo PLA Matte",
+        "nl": "Nieuwe state met de exacte filamentnaam voor de spoelen van het Bambu-account, bijvoorbeeld PLA Matte",
+        "fr": "Nouvel état avec le nom exact du filament pour les bobines du compte Bambu, par exemple PLA Matte",
+        "it": "Nuovo stato con il nome esatto del filamento per le bobine dell'account Bambu, ad esempio PLA Matte",
+        "es": "Nuevo estado con el nombre exacto del filamento para las bobinas de la cuenta Bambu, por ejemplo PLA Matte",
+        "pl": "Nowy stan z dokładną nazwą filamentu dla szpul z konta Bambu, na przykład PLA Matte",
+        "uk": "Новий стан із точною назвою філаменту для котушок облікового запису Bambu, наприклад PLA Matte",
+        "zh-cn": "新增状态：显示 Bambu 账户料盘的准确耗材名称，例如 PLA Matte"
+      },
       "0.6.1": {
         "en": "Fixed: spools and print history of the Bambu account were rejected with HTTP 403",
         "de": "Behoben: Spulen und Druckverlauf aus dem Bambu-Konto wurden mit HTTP 403 abgelehnt",
@@ -80,19 +93,6 @@
         "pl": "Poprawiono stabilność adaptera poprzez dodanie brakujących definicji stanów (#181)\nZatrzymano obliczanie czasu i wyczyszczono finishTime, gdy nie trwa drukowanie (#179)\nNaprawiono problem z ponownym połączeniem MQTT powodujący awarię (#177)",
         "uk": "Покращено стабільність адаптера шляхом додавання відсутніх станів (#181)\nЗупинено обчислення часу та очищено finishTime, коли друк не виконується (#179)\nВиправлено проблему перепідключення MQTT, яка спричиняла збій (#177)",
         "zh-cn": "通过添加缺失的状态定义提升了适配器稳定性 (#181)\n在未打印时停止时间计算并清空finishTime (#179)\n修复了导致崩溃的MQTT重新连接问题 (#177)"
-      },
-      "0.3.5": {
-        "en": "Fix several type mismatches #143 #139 #130\nUpdated missing definitions for full MQTT API incl H2D\nFix repository checker issues and improve admin UI compatibility",
-        "de": "Mehrere Typinkompatibilitäten beheben #143 #139 #130\nFehlende Definitionen für die vollständige MQTT-API inkl. H2D aktualisiert\nProbleme mit dem Repository-Checker behoben und Kompatibilität der Admin-Oberfläche verbessert",
-        "ru": "Исправлены несколько несоответствий типов #143 #139 #130\nОбновлены отсутствующие определения для полной MQTT API, включая H2D\nИсправлены ошибки проверки репозитория и улучшена совместимость с административным интерфейсом",
-        "pt": "Corrigidas várias incompatibilidades de tipos #143 #139 #130\nDefinições ausentes para a API MQTT completa, incluindo H2D, foram atualizadas\nCorrigidos problemas do verificador de repositório e melhorada a compatibilidade da interface administrativa",
-        "nl": "Meerdere typeverschillen opgelost #143 #139 #130\nOntbrekende definities voor de volledige MQTT-API inclusief H2D bijgewerkt\nProblemen met de repository-checker opgelost en compatibiliteit van de admininterface verbeterd",
-        "fr": "Correction de plusieurs incompatibilités de types #143 #139 #130\nMise à jour des définitions manquantes pour l’API MQTT complète, y compris H2D\nCorrection des problèmes du vérificateur de dépôt et amélioration de la compatibilité de l’interface d’administration",
-        "it": "Corrette diverse incompatibilità di tipo #143 #139 #130\nAggiornate le definizioni mancanti per l’intera API MQTT, inclusa H2D\nRisolti i problemi del controllo del repository e migliorata la compatibilità dell’interfaccia amministrativa",
-        "es": "Corregidas varias incompatibilidades de tipos #143 #139 #130\nActualizadas las definiciones faltantes para la API MQTT completa, incluyendo H2D\nSolucionados los problemas del verificador de repositorios y mejorada la compatibilidad con la interfaz de administración",
-        "pl": "Naprawiono kilka niezgodności typów #143 #139 #130\nZaktualizowano brakujące definicje dla pełnej API MQTT, w tym H2D\nNaprawiono problemy z weryfikatorem repozytorium i poprawiono kompatybilność interfejsu administracyjnego",
-        "uk": "Виправлено кілька невідповідностей типів #143 #139 #130\nОновлено відсутні визначення для повної MQTT API, включаючи H2D\nВиправлено проблеми з перевіркою репозиторію та покращено сумісність адміністративного інтерфейсу",
-        "zh-cn": "修复多个类型不匹配的问题 #143 #139 #130\n更新了完整 MQTT API（包括 H2D）中缺失的定义\n修复了仓库检查器的问题，并提升了管理界面的兼容性"
       }
     },
     "titleLang": {

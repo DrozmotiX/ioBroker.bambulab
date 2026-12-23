@@ -69,7 +69,7 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 0.6.2 (2026-12-23)
 * (DutchmanNL) Spools of the Bambu account have the new state `name` with the exact filament, for example "PLA Matte" (#336)
 
 ### 0.6.1 (2026-12-23)
