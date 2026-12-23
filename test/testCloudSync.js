@@ -134,6 +134,8 @@ describe('Cloud data: spools and print history (#336, #291)', () => {
 
         expect(adapter.warnings).to.deep.equal([]);
         expect(adapter.states['cloud.spools.4711.remaining']).to.equal(750);
+        expect(adapter.states['cloud.spools.4711.type']).to.equal('PLA');
+        expect(adapter.states['cloud.spools.4711.name']).to.equal('PLA+');
         expect(JSON.parse(adapter.states['cloud.printHistory']).map(p => p.title)).to.deep.equal(['Benchy', 'Old']);
         expect(adapter.states['SERIAL_A.lastPrint.title']).to.equal('Benchy');
         expect(adapter.objects['SERIAL_B.lastPrint']).to.equal(undefined);

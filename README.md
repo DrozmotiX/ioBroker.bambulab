@@ -69,6 +69,9 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### 0.6.2 (2026-12-23)
+* (DutchmanNL) Spools of the Bambu account have the new state `name` with the exact filament, for example "PLA Matte" (#336)
+
 ### 0.6.1 (2026-12-23)
 * (DutchmanNL) Fixed: spools and print history were rejected with HTTP 403. The adapter identified itself with the name of the slicer plugin, which Bambu blocks since November. It now sends its own name in all requests to the Bambu cloud (#336)
 * (DutchmanNL) A rejected cloud request logs the reason and is repeated after one hour instead of ten minutes (#336)
