@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "bambulab",
-    "version": "0.6.0",
+    "version": "0.6.1",
     "news": {
+      "0.6.1": {
+        "en": "Fixed: spools and print history of the Bambu account were rejected with HTTP 403",
+        "de": "Behoben: Spulen und Druckverlauf aus dem Bambu-Konto wurden mit HTTP 403 abgelehnt",
+        "ru": "Исправлено: запросы катушек и истории печати из учётной записи Bambu отклонялись с ошибкой HTTP 403",
+        "pt": "Corrigido: bobinas e histórico de impressão da conta Bambu eram rejeitados com HTTP 403",
+        "nl": "Opgelost: spoelen en printgeschiedenis van het Bambu-account werden geweigerd met HTTP 403",
+        "fr": "Corrigé : les bobines et l'historique d'impression du compte Bambu étaient refusés avec HTTP 403",
+        "it": "Corretto: bobine e cronologia di stampa dell'account Bambu venivano rifiutate con HTTP 403",
+        "es": "Corregido: las bobinas y el historial de impresión de la cuenta Bambu se rechazaban con HTTP 403",
+        "pl": "Naprawiono: szpule i historia wydruków z konta Bambu były odrzucane z błędem HTTP 403",
+        "uk": "Виправлено: запити котушок та історії друку з облікового запису Bambu відхилялися з помилкою HTTP 403",
+        "zh-cn": "修复：读取 Bambu 账户的料盘和打印历史时被拒绝（HTTP 403）"
+      },
       "0.6.0": {
         "en": "Several printers per instance, managed in the new tab \"Printers\". Existing settings are moved automatically\nNew printer models P2S, X2D and H3C\nOptional: spools with remaining weight and print history from the Bambu account\nNew states: active filament, finish time as local time, online state per printer\nMore reliable reconnect, many corrected values and safer commands\nCompact mode disabled, admin 7.8.20 or newer required",
         "de": "Mehrere Drucker pro Instanz, verwaltet im neuen Reiter „Drucker“. Vorhandene Einstellungen werden automatisch übernommen\nNeue Druckermodelle P2S, X2D und H3C\nOptional: Spulen mit Restgewicht und Druckverlauf aus dem Bambu-Konto\nNeue Datenpunkte: aktives Filament, Fertigstellung als lokale Uhrzeit, Online-Status je Drucker\nZuverlässigeres Wiederverbinden, viele korrigierte Werte und sicherere Befehle\nCompact-Modus deaktiviert, Admin 7.8.20 oder neuer erforderlich",
@@ -80,19 +93,6 @@
         "pl": "Naprawiono kilka niezgodności typów #143 #139 #130\nZaktualizowano brakujące definicje dla pełnej API MQTT, w tym H2D\nNaprawiono problemy z weryfikatorem repozytorium i poprawiono kompatybilność interfejsu administracyjnego",
         "uk": "Виправлено кілька невідповідностей типів #143 #139 #130\nОновлено відсутні визначення для повної MQTT API, включаючи H2D\nВиправлено проблеми з перевіркою репозиторію та покращено сумісність адміністративного інтерфейсу",
         "zh-cn": "修复多个类型不匹配的问题 #143 #139 #130\n更新了完整 MQTT API（包括 H2D）中缺失的定义\n修复了仓库检查器的问题，并提升了管理界面的兼容性"
-      },
-      "0.3.4": {
-        "en": "Added doorOpen indicator",
-        "de": "Tür Indikator hinzugefügt",
-        "ru": "Добавленная дверь Open indicator",
-        "pt": "Porta adicionada Indicador aberto",
-        "nl": "Toegevoegde deur Open indicator",
-        "fr": "Porte ajoutée Indicateur ouvert",
-        "it": "Aggiunto la porta Indicatore aperto",
-        "es": "Puerta Open indicator",
-        "pl": "Dodano drzwi Inne informacje",
-        "uk": "Додані двері Відкрити індикатор",
-        "zh-cn": "添加门 开放指标"
       }
     },
     "titleLang": {
