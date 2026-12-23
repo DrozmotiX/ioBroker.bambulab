@@ -6,8 +6,8 @@
 
 // The adapter-core module gives you access to the core ioBroker functions
 // you need to create an adapter
-const fs = require('fs').promises;
-const path = require('path');
+const fs = require('node:fs').promises;
+const path = require('node:path');
 
 const utils = require('@iobroker/adapter-core');
 
@@ -19,6 +19,7 @@ const stateAttr = require(`${__dirname}/lib/state_attr.js`); // Load attribute l
 const bambuCloud = require('./lib/bambu-cloud'); // LAN vs. Cloud MQTT (Fork)
 const { isEncryptedNativeValue } = require('./lib/encrypted_native');
 const { Printer } = require('./lib/printer');
+const { CloudSync } = require('./lib/cloudSync');
 const BambulabDeviceManagement = require('./lib/deviceManagement');
 const { normalizePrinterModel } = require('./lib/models');
 
@@ -60,6 +61,8 @@ class Bambulab extends utils.Adapter {
         this.pendingCloudCredentialSave = null;
         /** Cloud: kein erneuter Login/Mail bis Nutzer Code oder Token in der Config hat */
         this.cloudAuthHold = false;
+        /** Spools and print history of the Bambu account, null = switched off */
+        this.cloudSync = null;
     }
 
     /**
@@ -139,6 +142,11 @@ class Bambulab extends utils.Adapter {
             await this.startPrinter(printerConfig);
         }
         this.updateConnectionState();
+
+        if (this.config.cloudSync) {
+            this.cloudSync = new CloudSync(this);
+            await this.cloudSync.start();
+        }
     }
 
     /**
@@ -172,12 +180,64 @@ class Bambulab extends utils.Adapter {
     }
 
     /**
-     * True if at least one printer of this instance connects through the Bambu cloud.
+     * True if this instance needs the Bambu account: for a cloud printer or for spools and print history.
      *
      * @returns {boolean} cloud account settings are needed
      */
     usesCloud() {
+        return !!this.config.cloudSync || this.hasCloudPrinter();
+    }
+
+    /**
+     * True if at least one printer of this instance connects through the Bambu cloud.
+     *
+     * @returns {boolean} the MQTT connection of that printer does the cloud login
+     */
+    hasCloudPrinter() {
         return (this.printerConfigs || []).some(c => c.connectionMode === 'cloud');
+    }
+
+    /**
+     * Access token for the cloud API. Without a cloud printer nothing else logs in, so it is done here.
+     *
+     * @returns {Promise<string>} token, empty if the login is not finished yet (reason is logged)
+     */
+    async getCloudAccessToken() {
+        const token = (this.config.cloudAccessToken || '').trim();
+        if (token && !bambuCloud.isAccessTokenExpired(token)) {
+            return token;
+        }
+        if (this.hasCloudPrinter() || this.cloudAuthHold) {
+            return '';
+        }
+        try {
+            const login = await this.resolveMqttConnect({ connectionMode: 'cloud' });
+            await this.saveCloudCredentials({
+                accessToken: login.accessToken,
+                cloudMqttUsername: login.mqttUsername,
+                cloudUserId: login.cloudUserId,
+            });
+            return login.accessToken;
+        } catch (e) {
+            const freshToken = (e.cloudAccessTokenFromLogin || '').trim();
+            if (freshToken) {
+                // only the MQTT user is unknown, it is not needed for the cloud API
+                await this.saveCloudCredentials({ accessToken: freshToken });
+                return freshToken;
+            }
+            if (!(e instanceof bambuCloud.BambuCloudAuthError) || e.code === 'network') {
+                throw e; // temporary problem, next try with the next interval
+            }
+            this.cloudAuthHold = true; // wait for new settings, no further e-mails
+            if (e.code === 'verifyCodeSent') {
+                await this.markCloudEmailRequested();
+            }
+            this.log.warn(e.message);
+            if (e.code === 'codeExpired') {
+                this.log.warn('Cloud: request a new code with the button control.cloudRequestEmailCode');
+            }
+            return '';
+        }
     }
 
     /**
@@ -657,6 +717,9 @@ class Bambulab extends utils.Adapter {
                     await printer.mqttMessageHandle();
                 }
             }
+            if (this.cloudSync) {
+                await this.cloudSync.refresh();
+            }
         } catch (retryErr) {
             if (
                 retryErr instanceof bambuCloud.BambuCloudAuthError &&
@@ -855,6 +918,9 @@ class Bambulab extends utils.Adapter {
     onUnload(callback) {
         this.unloading = true; // suppress "connection lost" warnings caused by our own shutdown
         try {
+            if (this.cloudSync) {
+                this.cloudSync.stop();
+            }
             for (const printer of this.printers.values()) {
                 printer.stop();
             }
