@@ -239,6 +239,14 @@
       "native": {}
     },
     {
+      "_id": "control",
+      "type": "channel",
+      "common": {
+        "name": "Control"
+      },
+      "native": {}
+    },
+    {
       "_id": "control.cloudRequestEmailCode",
       "type": "state",
       "common": {
