@@ -66,7 +66,7 @@ describe('Report data (#301, #303, #307, #309)', () => {
     let explored;
     const original = reportStates.exploreReport;
     before(() => {
-        reportStates.exploreReport = async json => {
+        reportStates.exploreReport = async (_adapter, json) => {
             explored = json;
         };
     });
@@ -269,7 +269,7 @@ describe('Fixes for 0.6 (bug candidates, #224, #316)', () => {
     let explored;
     const original = reportStates.exploreReport;
     before(() => {
-        reportStates.exploreReport = async json => {
+        reportStates.exploreReport = async (_adapter, json) => {
             explored = json;
         };
     });

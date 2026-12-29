@@ -441,6 +441,12 @@ class Bambulab extends utils.Adapter {
         }
         this.printerConfigs = (this.printerConfigs || []).filter(c => c.serial !== serial);
         await this.delObjectAsync(serial, { recursive: true });
+        // cache of iobroker-jsonexplorer: without this the states are missing if the printer is added again
+        for (const id of Object.keys(this.createdStatesDetails || {})) {
+            if (id.startsWith(`${serial}.`)) {
+                delete this.createdStatesDetails[id];
+            }
+        }
         this.updateConnectionState();
     }
 
