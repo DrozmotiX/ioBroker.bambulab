@@ -68,8 +68,18 @@ tests.integration(path.join(__dirname, '..'), {
                     });
                 }
 
+                // left over from an earlier print, without the folders above (#345)
+                await harness.objects.setObjectAsync('bambulab.0.01P00A000000001.job.stage.0.idx', {
+                    type: 'state',
+                    common: { name: 'idx', type: 'number', role: 'state', read: true, write: false },
+                    native: {},
+                });
+
                 await harness.startAdapterAndWait();
                 await new Promise(resolve => setTimeout(resolve, 5000));
+
+                const stage = await harness.objects.getObjectAsync('bambulab.0.01P00A000000001.job.stage');
+                expect(stage && stage.type, 'job.stage').to.equal('folder');
 
                 for (const serial of ['01P00A000000001', '0948AB000000002']) {
                     const online = await harness.objects.getObjectAsync(`bambulab.0.${serial}.info.online`);

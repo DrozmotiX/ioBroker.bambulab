@@ -18,6 +18,7 @@ const stateAttr = require(`${__dirname}/lib/state_attr.js`); // Load attribute l
 const bambuCloud = require('./lib/bambu-cloud'); // LAN vs. Cloud MQTT (Fork)
 const { isEncryptedNativeValue } = require('./lib/encrypted_native');
 const { Printer } = require('./lib/printer');
+const { repairFolders } = require('./lib/reportStates');
 const { CloudSync } = require('./lib/cloudSync');
 const BambulabDeviceManagement = require('./lib/deviceManagement');
 const { normalizePrinterModel } = require('./lib/models');
@@ -134,6 +135,13 @@ class Bambulab extends utils.Adapter {
         }
 
         await this.setupCloud();
+
+        try {
+            await repairFolders(this);
+        } catch (e) {
+            // only the order in the object tree, no reason to stop the start
+            this.log.warn(`Could not create missing folders: ${e.message || e}`);
+        }
 
         // Create and connect the printers of this instance
         for (const printerConfig of this.printerConfigs) {
