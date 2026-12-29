@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "bambulab",
-    "version": "0.6.2",
+    "version": "0.6.3",
     "news": {
+      "0.6.3": {
+        "en": "Fixed: folders above some states were missing. Documentation and settings texts updated",
+        "de": "Behoben: Ordner über einigen Datenpunkten fehlten. Dokumentation und Texte der Einstellungen aktualisiert",
+        "ru": "Исправлено: отсутствовали папки над некоторыми состояниями. Обновлены документация и тексты настроек",
+        "pt": "Corrigido: faltavam pastas acima de alguns estados. Documentação e textos das configurações atualizados",
+        "nl": "Opgelost: mappen boven sommige states ontbraken. Documentatie en teksten van de instellingen bijgewerkt",
+        "fr": "Corrigé : des dossiers manquaient au-dessus de certains états. Documentation et textes des paramètres mis à jour",
+        "it": "Corretto: mancavano le cartelle sopra alcuni stati. Documentazione e testi delle impostazioni aggiornati",
+        "es": "Corregido: faltaban carpetas por encima de algunos estados. Documentación y textos de la configuración actualizados",
+        "pl": "Naprawiono: brakowało folderów nad niektórymi stanami. Zaktualizowano dokumentację i teksty ustawień",
+        "uk": "Виправлено: бракувало папок над деякими станами. Оновлено документацію та тексти налаштувань",
+        "zh-cn": "修复：部分状态上方缺少文件夹。更新了文档和设置文本"
+      },
       "0.6.2": {
         "en": "New state with the exact filament name for the spools of the Bambu account, for example PLA Matte",
         "de": "Neuer Datenpunkt mit dem genauen Filamentnamen für die Spulen aus dem Bambu-Konto, zum Beispiel PLA Matte",
@@ -80,19 +93,6 @@
         "pl": "Naprawiono obsługę przekroczenia czasu tłumaczenia kodów błędów HMS (#183)\nZablokowano niebezpieczne komendy G-code podczas drukowania dla bezpieczeństwa (#185)\nRozwiązano problemy z wyświetlaniem prędkości wentylatora P1S – podwójna konwersja i błędne mapowanie (#184)\nDodano szczegółową dokumentację lokalizacji tokena API dla wszystkich modeli drukarek Bambulab (#182)",
         "uk": "Виправлено обробку тайм-ауту при перекладі кодів помилок HMS (#183)\nЗаблоковано небезпечні команди G-коду під час друку для безпеки (#185)\nВирішено проблеми з відображенням швидкості вентилятора P1S – подвійне перетворення та неправильне зіставлення (#184)\nДодано детальну документацію щодо розташування токенів API для всіх моделей принтерів Bambulab (#182)",
         "zh-cn": "修复了HMS错误代码翻译的超时处理问题 (#183)\n为安全起见，在打印过程中屏蔽了危险的G-code命令 (#185)\n修复了P1S风扇速度显示问题，包括双重转换和错误映射 (#184)\n为所有Bambulab打印机型号添加了详细的API令牌位置文档 (#182)"
-      },
-      "0.4.0": {
-        "en": "Improved adapter stability by adding missing state definitions (#181)\nStopped calculating time when not printing and cleared finishTime (#179)\nFixed MQTT reconnect issue that caused a crash (#177)",
-        "de": "Stabilität des Adapters verbessert durch Hinzufügen fehlender Zustandsdefinitionen (#181)\nZeitberechnung gestoppt und finishTime geleert, wenn nicht gedruckt wird (#179)\nMQTT-Wiederverbindungsproblem behoben, das zu einem Absturz führte (#177)",
-        "ru": "Улучшена стабильность адаптера за счёт добавления недостающих состояний (#181)\nОтключён расчёт времени и очищено finishTime при отсутствии печати (#179)\nИсправлена ошибка переподключения MQTT, вызывавшая сбой (#177)",
-        "pt": "Melhorada a estabilidade do adaptador com definições de estado ausentes (#181)\nParado o cálculo de tempo e limpado finishTime quando não há impressão (#179)\nCorrigido problema de reconexão MQTT que causava falha (#177)",
-        "nl": "Adapter stabieler gemaakt door ontbrekende statusdefinities toe te voegen (#181)\nTijdsberekening gestopt en finishTime geleegd als er niet wordt geprint (#179)\nMQTT-herverbindingsprobleem opgelost dat een crash veroorzaakte (#177)",
-        "fr": "Stabilité de l'adaptateur améliorée en ajoutant les statuts manquants (#181)\nArrêt du calcul du temps et vidage de finishTime en cas d'absence d'impression (#179)\nCorrection du problème de reconnexion MQTT qui causait un plantage (#177)",
-        "it": "Migliorata la stabilità dell'adattatore aggiungendo gli stati mancanti (#181)\nInterrotto il calcolo del tempo e svuotato finishTime quando non si stampa (#179)\nRisolto il problema di riconnessione MQTT che causava un crash (#177)",
-        "es": "Mejorada la estabilidad del adaptador al agregar estados faltantes (#181)\nSe detuvo el cálculo de tiempo y se vació finishTime cuando no se imprime (#179)\nSolucionado el problema de reconexión MQTT que causaba fallos (#177)",
-        "pl": "Poprawiono stabilność adaptera poprzez dodanie brakujących definicji stanów (#181)\nZatrzymano obliczanie czasu i wyczyszczono finishTime, gdy nie trwa drukowanie (#179)\nNaprawiono problem z ponownym połączeniem MQTT powodujący awarię (#177)",
-        "uk": "Покращено стабільність адаптера шляхом додавання відсутніх станів (#181)\nЗупинено обчислення часу та очищено finishTime, коли друк не виконується (#179)\nВиправлено проблему перепідключення MQTT, яка спричиняла збій (#177)",
-        "zh-cn": "通过添加缺失的状态定义提升了适配器稳定性 (#181)\n在未打印时停止时间计算并清空finishTime (#179)\n修复了导致崩溃的MQTT重新连接问题 (#177)"
       }
     },
     "titleLang": {
