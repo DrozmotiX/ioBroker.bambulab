@@ -1,7 +1,7 @@
 const { expect } = require('chai');
 const jsonExplorer = require('iobroker-jsonexplorer');
 const stateAttr = require('../lib/state_attr');
-const { createArrayFolders, exploreReport } = require('../lib/reportStates');
+const { createArrayFolders, exploreReport, repairFolders } = require('../lib/reportStates');
 
 const SERIAL = '01P00A000000001';
 const NATIVE = { serial: SERIAL, host: '192.168.1.2', accessCode: 'encrypted', connectionMode: 'lan' };
@@ -99,6 +99,34 @@ describe('States of a report (#334)', () => {
         }
         expect(adapter.objects[`${SERIAL}.firmware.module.0.sw_ver`]).to.not.equal(undefined);
         expect([...missing]).to.deep.equal([]);
+    });
+
+    it('repairs the folders above states of an earlier print (#345)', async () => {
+        const created = {};
+        const old = {
+            'bambulab.0.info': { type: 'channel' },
+            'bambulab.0.info.connection': { type: 'state' },
+            [`bambulab.0.${SERIAL}`]: { type: 'device' },
+            [`bambulab.0.${SERIAL}.job`]: { type: 'channel' },
+            [`bambulab.0.${SERIAL}.job.stage.0`]: { type: 'folder' },
+            [`bambulab.0.${SERIAL}.job.stage.0.idx`]: { type: 'state' },
+            [`bambulab.0.${SERIAL}.2D.bs.bi.0.idx`]: { type: 'state' },
+        };
+        await repairFolders({
+            namespace: 'bambulab.0',
+            getAdapterObjectsAsync: async () => old,
+            setObjectNotExistsAsync: async (id, obj) => {
+                created[id] = obj;
+            },
+        });
+        expect(Object.keys(created)).to.have.members([
+            `${SERIAL}.job.stage`,
+            `${SERIAL}.2D`,
+            `${SERIAL}.2D.bs`,
+            `${SERIAL}.2D.bs.bi`,
+            `${SERIAL}.2D.bs.bi.0`,
+        ]);
+        expect(created[`${SERIAL}.job.stage`]).to.deep.equal({ type: 'folder', common: { name: 'stage' }, native: {} });
     });
 
     it('keeps the name of an existing folder', async () => {
