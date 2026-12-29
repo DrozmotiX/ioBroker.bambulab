@@ -70,7 +70,7 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 0.6.4 (2026-12-29)
 * (DutchmanNL) Fixed: the last missing folders above states of an earlier print, for example `job.stage`. The adapter repairs them at the start (#345)
 
 ### 0.6.3 (2026-12-29)
