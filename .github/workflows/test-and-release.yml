@@ -14,11 +14,10 @@ on:
   pull_request: {}
 
 # Cancel previous PR/branch runs when a new commit is pushed.
-# Release runs (tag pushes) are never cancelled - cancelling them aborts the deploy job and
-# leaves the release half finished, which the ioBroker repo checker reports as W3032.
+# Every release tag has its own ref, so a release run is only cancelled if the same tag is pushed again.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: ${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Performs quick checks before the expensive test runs

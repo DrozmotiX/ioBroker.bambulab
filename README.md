@@ -26,6 +26,7 @@ Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network 
 - ☁️ **Optional Bambu Cloud** connection with email code login, when the printer is not reachable locally
 - 📊 **Live print status**: progress, layer, remaining and finish time, stage, temperatures, fans, speed
 - 🧵 **AMS support**: filament type, colour and remaining amount per slot, humidity and drying
+- 📦 **Spools and print history** from your Bambu account (optional): remaining weight, also without RFID, and filament usage per print
 - ⚠️ **HMS error messages** with descriptions in your language and a link to the Bambu wiki
 - 🎛️ **Control**: pause, resume, stop, lights, fans, temperatures, speed level and custom G-code, with a safety lock for movement commands while printing
 - ⚡ **Light on resources**: merged reports, shared translation cache, quiet logs
@@ -35,7 +36,7 @@ Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network 
 1. Install the adapter and open the instance settings.
 2. Find the **IP address**, **access code** and **serial number** on the printer display under **Settings → Network** ([where exactly](docs/en/01.erste-schritte/02.drucker-vorbereiten.md#printer-s-access-code)).
 3. Tab **Printers** → **Add printer**: enter serial number, model, connection mode LAN, IP address and access code.
-4. Save. The printer card turns online and the states appear below `bambulab.0.<serial number>`.
+4. Click **OK**. The printer card turns online and the states appear below `bambulab.0.<serial number>`.
 
 Cloud instead of LAN: **[Bambu Cloud](docs/en/02.anleitungen/02.bambu-cloud.md)**. Coming from an older version: **[Update from 0.4.x or 0.5.x](docs/en/01.erste-schritte/01.voraussetzungen-installation-update.md#run-version-0-4-x)**.
 
@@ -73,9 +74,27 @@ If you like my work, please consider a personal donation
 -->
 ### __WORK IN PROGRESS__
 * (DutchmanNL) New: errors in the adapter code are reported to the ioBroker Sentry server. IP addresses, host names, serial numbers, tokens, e-mail addresses and values of unknown printer fields are removed before sending, every error is sent once per start
+
+### 0.6.4 (2026-12-29)
+* (DutchmanNL) Fixed: the last missing folders above states of an earlier print, for example `job.stage`. The adapter repairs them at the start (#345)
+
+### 0.6.3 (2026-12-29)
+* (DutchmanNL) Fixed: folders above some states were missing, for example `ams.ams` and `ams.ams.0.tray`. The adapter creates them after the update (#345)
+* (DutchmanNL) Documentation in German and English updated to 0.6.2: spools and print history, new reference page for the states of the Bambu account, screenshots, corrected VIS binding for the finish time
+* (DutchmanNL) Settings: outdated help texts corrected in all languages
+* (DutchmanNL) The remaining German log messages are in English now
+
+### 0.6.2 (2026-12-23)
+* (DutchmanNL) Spools of the Bambu account have the new state `name` with the exact filament, for example "PLA Matte" (#336)
+
+### 0.6.1 (2026-12-23)
+* (DutchmanNL) Fixed: spools and print history were rejected with HTTP 403. The adapter identified itself with the name of the slicer plugin, which Bambu blocks since November. It now sends its own name in all requests to the Bambu cloud (#336)
+* (DutchmanNL) A rejected cloud request logs the reason and is repeated after one hour instead of ten minutes (#336)
+
+### 0.6.0 (2026-12-23)
 * (DutchmanNL) Fixed: printers were gone after a restart (GitHub version only), because every report erased the connection settings in the device object. Affected printers have to be added once more in the tab "Printers" (#334)
 * (DutchmanNL) New, optional: spools of the Filament Manager (remaining weight, also without RFID) and print history (filament usage per slot, print time, preview image) from the Bambu account, as states below `cloud` and `<serial>.lastPrint`. Switched on in the tab "Bambu Cloud" (#336, #291)
-* (DutchmanNL) Repository checker findings: `@iobroker/adapter-core` 3.5.0, defaults for protected settings, `node:` imports (#288)
+* (DutchmanNL) Repository checker findings: `@iobroker/adapter-core` 3.5.0, defaults for protected settings, `node:` imports, short format of the translation files, standard concurrency of the workflow (#288)
 * (DutchmanNL) Fixed: the cloud lock `info.cloudPrintControlBlocked` was also set in LAN mode and by failed commands of other clients (Bambu Studio, app). It is now only set in cloud mode, released when the firmware flag is gone and checked again on every new cloud connection
 * (DutchmanNL) Fixed: commands were published on the topic with the serial number as entered; a lower-case serial number broke all commands. Subscribe and publish both use the upper-case serial number now
 * (DutchmanNL) Fixed: H2D nozzle temperatures sent as packed value were divided by a wrong factor, they are now decoded like the dual-nozzle states (current low word, target high word)
@@ -149,7 +168,7 @@ Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 ## License
 MIT License
 
-Copyright (c) 2025-2026 DutchmanNL <oss@drozmotix.eu>
+Copyright (c) 2025-2027 DutchmanNL <oss@drozmotix.eu>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -29,4 +29,8 @@ Alle Einstellungen, erzeugten States, Befehle und Log-Meldungen zum Nachschlagen
 - [Eingestellte und angezeigte Lüftergeschwindigkeit stimmen nicht überein. Welche Skala gilt?](04.steuerbefehle.md#displayed-fan-speed-not-match)
 - [Wie setze ich Temperatur und Geschwindigkeitsstufe?](04.steuerbefehle.md#temperature-speed-level)
 
+## [Datenpunkte aus dem Bambu-Konto](05.cloud-datenpunkte.md)
+
+- [Welche Datenpunkte gibt es für Spulen und Druckverlauf aus dem Bambu-Konto?](05.cloud-datenpunkte.md#states-bambu-account)
+
 [Zurück zur Übersicht](../README.md)

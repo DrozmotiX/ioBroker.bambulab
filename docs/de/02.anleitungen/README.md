@@ -12,6 +12,7 @@ Anleitungen nach Aufgaben: Drucker verbinden, Druck überwachen, Drucker steuern
 - [Wie melde ich mich mit meinem Bambu-Konto an (E-Mail-Code oder Passwort)?](02.bambu-cloud.md#log-bambu-account-mail-code)
 - [Wie lange gilt die Anmeldung, und was ist mit Zwei-Faktor-Anmeldung?](02.bambu-cloud.md#long-login-last-about-two)
 - [Was funktioniert über die Cloud, und was nur über LAN?](02.bambu-cloud.md#works-over-cloud-only-over)
+- [Wie bekomme ich Restgewicht der Spulen und Verbrauch pro Druck in ioBroker?](02.bambu-cloud.md#spools-print-history-bambu-account)
 - [Was bedeutet „cloudPrintControlBlocked“, und warum sind beim H2D Schaltflächen gesperrt?](02.bambu-cloud.md#cloudprintcontrolblocked-mean-buttons-locked-h2d)
 
 ## [Last reduzieren und Instanz steuern](03.last-und-instanz.md)

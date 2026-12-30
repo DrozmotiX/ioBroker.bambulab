@@ -1,4 +1,4 @@
-# Cloud-Verbindung (Fork / geplanter Upstream)
+# Cloud-Verbindung (Entwicklernotizen)
 
 > **Standard bleibt LAN.** Cloud ist optional und ersetzt weder Bambu Studio noch den LAN-Access-Code für volle Steuerung.
 
@@ -8,7 +8,7 @@
 2. Reiter **Bambu Cloud**: Konto eintragen (gilt für alle Cloud-Drucker der Instanz)
 3. **Cloud-Region:** Global (EU/US) – getestet; **China** nur wählbar, **nicht getestet**
 4. Anmeldung:
-   - **E-Mail-Code** (empfohlen für Google/OAuth-Konten): Instanz starten → Code per Mail → Feld **Cloud E-Mail-Bestätigungscode** → speichern → einmal neu starten
+   - **E-Mail-Code** (empfohlen für Google/OAuth-Konten): Instanz starten → Code per Mail → Feld **Cloud E-Mail-Bestätigungscode** → speichern (die Instanz startet neu)
    - **E-Mail + Bambu-Passwort:** App-Passwort, nicht das Google-Passwort
 5. Erfolg im Log: `Printer connected`, Token in **`iobroker-data/<instanz>/cloud-credentials.json`**
 
@@ -46,7 +46,7 @@ Referenz: [Home Assistant Bambu Lab #1330](https://github.com/greghesp/ha-bambul
 
 Am Gerät: Einstellungen → Geräteinformation. In ioBroker (MQTT, getestet Cloud):
 
-- **`bambulab.0.<serial>.printer.print_time`** – Wert in **Stunden** (technischer MQTT-Name `print_time`, **nicht** Laufzeit des aktuellen Jobs)
+- **`bambulab.0.<serial>.print_time`** – Wert in **Stunden** (technischer MQTT-Name `print_time`, **nicht** Laufzeit des aktuellen Jobs)
 
 Nach Instanz-Update mit `state_attr` heißt der State in der UI „Total usage hours (device)“.
 

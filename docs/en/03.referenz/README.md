@@ -29,4 +29,8 @@ All settings, states and commands to look up.
 - [The fan speed I set and the one shown do not match. Which scale applies?](04.steuerbefehle.md#displayed-fan-speed-not-match)
 - [How do I set temperature and speed level?](04.steuerbefehle.md#temperature-speed-level)
 
+## [States from the Bambu account](05.cloud-datenpunkte.md)
+
+- [Which states exist for spools and print history from the Bambu account?](05.cloud-datenpunkte.md#states-bambu-account)
+
 [Back to the overview](../README.md)

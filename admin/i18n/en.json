@@ -11,7 +11,7 @@
     "Read spools and print history from the Bambu account": "Read spools and print history from the Bambu account",
     "Creates states for the spools of the Filament Manager and for the last prints (filament usage, print time, preview image). Works with LAN printers too, but needs the account below. Read every 10 minutes.": "Creates states for the spools of the Filament Manager and for the last prints (filament usage, print time, preview image). Works with LAN printers too, but needs the account below. Read every 10 minutes.",
     "Cloud region": "Cloud region",
-    "Global (EU/US) is tested. China endpoints are selectable but not verified in this fork — use at your own risk.": "Global (EU/US) is tested. China endpoints are selectable but not verified in this fork — use at your own risk.",
+    "Global (EU/US) is tested. China can be selected but is not tested.": "Global (EU/US) is tested. China can be selected but is not tested.",
     "Global (EU/US)": "Global (EU/US)",
     "China": "China",
     "Cloud login method": "Cloud login method",
