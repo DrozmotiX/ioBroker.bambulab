@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "bambulab",
-    "version": "0.6.4",
+    "version": "0.6.5",
     "news": {
       "0.6.5": {
         "en": "Fixed: slot, type and colour of the active filament were wrong on printers with several AMS units or two nozzles",
