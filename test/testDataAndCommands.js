@@ -360,4 +360,56 @@ describe('Fixes for 0.6 (bug candidates, #224, #316)', () => {
         await p.processReportInner({ print: { ams: { tray_now: '255' } } });
         expect(explored.ams.active_tray).to.equal('');
     });
+
+    it('uses the source of the active extruder with several AMS units and two nozzles', async () => {
+        const unit = (id, type, color) => ({
+            id,
+            tray: ['0', '1', '2', '3'].map(slot => ({ id: slot, tray_type: type, tray_color: color })),
+        });
+        const p = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'H2C-Series' });
+        await p.processReportInner({
+            print: {
+                // tray_now only counts inside the AMS of the nozzle here
+                ams: { tray_now: '1', ams: [unit('0', 'PLA', 'FFFFFFFF'), unit('2', 'ABS', 'FF0000FF')] },
+                vir_slot: [{ id: '254', tray_type: 'TPU', tray_color: '00FF00FF' }],
+                device: {
+                    extruder: {
+                        info: [
+                            { id: 0, snow: (2 << 8) | 1 },
+                            { id: 1, snow: 3 },
+                        ],
+                        state: 2,
+                    },
+                },
+            },
+        });
+        expect(explored.ams.active_tray).to.equal('AMS 3 slot 2');
+        expect(explored.ams.active_filament_type).to.equal('ABS');
+        expect(explored.ams.active_filament_color).to.equal('#FF0000');
+
+        // the printer switches to the other nozzle, report without ams
+        await p.processReportInner({ print: { device: { extruder: { state: 2 | (15 << 4) } } } });
+        expect(explored.ams).to.equal(undefined);
+        await p.processReportInner({ print: { device: { extruder: { state: 2 | (1 << 4) } } } });
+        expect(explored.ams.active_tray).to.equal('AMS 1 slot 4');
+        expect(explored.ams.active_filament_type).to.equal('PLA');
+
+        // external spool of the left nozzle, then nothing loaded
+        await p.processReportInner({ print: { device: { extruder: { info: [{ id: 1, snow: 0xfe00 }] } } } });
+        expect(explored.ams.active_tray).to.equal('External spool');
+        expect(explored.ams.active_filament_type).to.equal('TPU');
+        await p.processReportInner({ print: { device: { extruder: { info: [{ id: 1, snow: 0xffff }] } } } });
+        expect(explored.ams.active_tray).to.equal('');
+    });
+
+    it('updates the active filament when only the filament of the slot changes', async () => {
+        const p = new Printer(fakeAdapter(), { serial: 'S', printerModel: 'P1-Series' });
+        const tray = { id: '0', tray_type: 'PLA', tray_color: 'FFFFFFFF' };
+        await p.processReportInner({ print: { ams: { tray_now: '0', ams: [{ id: '0', tray: [tray] }] } } });
+        await p.processReportInner({
+            print: { ams: { ams: [{ id: '0', tray: [{ id: '0', tray_type: 'PETG', tray_color: '0000FFFF' }] }] } },
+        });
+        expect(explored.ams.active_filament_type).to.equal('PETG');
+        expect(explored.ams.active_filament_color).to.equal('#0000FF');
+    });
 });
