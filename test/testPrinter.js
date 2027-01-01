@@ -104,6 +104,22 @@ describe('mergeReport', () => {
         mergeReport(target, { print: { mc_percent: 12, hms: [] } });
         expect(target.print).to.deep.equal({ mc_percent: 12, layer_num: 3, hms: [] });
     });
+
+    it('merges AMS units by id, not by position', () => {
+        const first = { id: '0', tray: [{ id: '0', tray_type: 'PLA' }] };
+        const third = { id: '2', tray: [{ id: '0', tray_type: 'ABS' }] };
+        const delta = { id: '2', humidity: '3' };
+        const copy = value => JSON.parse(JSON.stringify(value));
+
+        const target = { ams: [copy(first)] };
+        mergeReport(target, { ams: [copy(delta)] });
+        expect(target.ams).to.deep.equal([first, delta]);
+
+        // a delta in the buffer does not change the order of the full list
+        const late = { ams: [copy(delta)] };
+        mergeReport(late, { ams: [copy(first), copy(third)] });
+        expect(late.ams).to.deep.equal([first, { ...third, humidity: '3' }]);
+    });
 });
 
 describe('Device manager form', () => {

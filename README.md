@@ -70,6 +70,10 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+* (DutchmanNL) Fixed: wrong slot, type and colour of the active filament on printers with several AMS units or two nozzles. The adapter now uses the filament source that the printer reports for the active nozzle
+* (DutchmanNL) Fixed: with several AMS units the message buffer could mix the filament data of different units
+
 ### 0.6.4 (2026-12-29)
 * (DutchmanNL) Fixed: the last missing folders above states of an earlier print, for example `job.stage`. The adapter repairs them at the start (#345)
 
