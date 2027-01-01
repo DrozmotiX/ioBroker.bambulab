@@ -17,6 +17,8 @@ Connects your Bambu Lab printers to ioBroker over MQTT, locally in your network 
 
 > 📖 **Documentation:** [English](docs/en/README.md) · [Deutsch](docs/de/README.md) – setup, Bambu Cloud, states, commands and troubleshooting. This page gives the overview.
 
+**This adapter uses Sentry libraries to automatically report exceptions and code errors to the developers.** For more details and instructions on disabling error reporting, please refer to the [Sentry-Plugin Documentation](https://github.com/ioBroker/plugin-sentry#plugin-sentry)! Use of Sentry reporting starts with js-controller 3.0.
+
 ## Features
 
 - 🖨️ **Several printers in one instance**, added and managed in the ioBroker device manager
@@ -70,6 +72,9 @@ If you like my work, please consider a personal donation
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+* (DutchmanNL) New: errors in the adapter code are reported to the ioBroker Sentry server. IP addresses, host names, serial numbers, tokens, e-mail addresses and values of unknown printer fields are removed before sending, every error is sent once per start
+
 ### 0.6.4 (2026-12-29)
 * (DutchmanNL) Fixed: the last missing folders above states of an earlier print, for example `job.stage`. The adapter repairs them at the start (#345)
 
@@ -114,7 +119,6 @@ If you like my work, please consider a personal donation
 * (DutchmanNL) Fixed: a truncated or invalid MQTT message no longer causes an unhandled error, it is logged and skipped (#306)
 * (DutchmanNL) README and admin texts consistently say "access code" like the printer display, stale "Access Token" translations removed (#312)
 * (DutchmanNL) README rewritten as a short overview, details moved to the new documentation in `docs/` (setup, commands, upgrading)
-* (DutchmanNL) README: outdated Sentry section removed, the adapter does not use Sentry (#314)
 * (DutchmanNL) German adapter name starts with "Bambulab" for alphabetical sorting (#270)
 * (DutchmanNL) Adapter logo is now a real PNG file (#286)
 * (DutchmanNL) State name of `cur_state_code` corrected (#308)
